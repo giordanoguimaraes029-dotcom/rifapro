@@ -677,6 +677,25 @@
     <!-- =================================================================== -->
     <!-- MODAIS                                                              -->
     <!-- =================================================================== -->
+    <div id="modal-order-quotas" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <h3 id="oq-title" class="font-extrabold text-base truncate">Cotas do Pedido</h3>
+                <button onclick="closeModal('modal-order-quotas')" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div id="oq-meta" class="text-xs text-slate-500 space-y-0.5"></div>
+                <div id="oq-numbers-grid" class="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto p-3 rounded-2xl bg-slate-50 border border-slate-200"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="oq-copy-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Números
+                    </button>
+                    <button type="button" onclick="closeModal('modal-order-quotas')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-raffle-detail" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 gap-2">
@@ -1529,8 +1548,10 @@
                             payer: { name: order.name, email: order.email || 'cliente@rifapro.com.br', cpf: (order.cpf || '').replace(/\D/g, '') }
                         })
                     });
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || data.message || 'Erro ao gerar PIX');
+                    const rawText = await res.text();
+                    let data = {};
+                    try { data = rawText ? JSON.parse(rawText) : {}; } catch { throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120) || 'resposta inválida'}`); }
+                    if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
                     const poi = data.point_of_interaction?.transaction_data || data.pix || {};
                     qrCode = data.qr_code || data.qrCode || data.pix_copia_e_cola || data.copia_e_cola || poi.qr_code || poi.qrCode || '';
                     qrBase64 = data.qr_code_base64 || data.qrCodeBase64 || data.qr_base64 || poi.qr_code_base64 || poi.qrCodeBase64 || '';
@@ -1880,6 +1901,30 @@
             closeModal('modal-manual-order'); renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid(); renderOptionalSections(); showToast(`Pedido ${orderId} registrado!`);
         }
 
+        function openOrderQuotasModal(orderId) {
+            const order = db.orders.find(o => o.id === orderId);
+            if (!order) return showToast('Pedido não encontrado.', 'error');
+
+            const raffle = db.raffles.find(r => r.id === order.raffleId);
+            const totalQuotas = raffle?.totalQuotas || 100;
+            const nums = [...(order.numbers || [])].map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+            const formatted = nums.map(n => padNumber(n, totalQuotas));
+
+            document.getElementById('oq-title').textContent = `Cotas — ${order.id}`;
+            document.getElementById('oq-meta').innerHTML =
+                `<div><strong>Cliente:</strong> ${escapeHtml(order.name || '-')} • <strong>Status:</strong> ${escapeHtml((order.status || '').toUpperCase())}</div>` +
+                `<div><strong>Campanha:</strong> ${escapeHtml(order.raffleTitle || order.raffleId || '-')} • <strong>Total:</strong> ${nums.length} cota(s)</div>`;
+
+            document.getElementById('oq-numbers-grid').innerHTML = formatted.length
+                ? formatted.map(n => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-slate-800">#${escapeHtml(n)}</span>`).join('')
+                : `<span class="text-xs text-slate-400">Nenhuma cota vinculada a este pedido.</span>`;
+
+            const copyBtn = document.getElementById('oq-copy-btn');
+            copyBtn.onclick = () => copyText(formatted.join(', '), 'Cotas do pedido copiadas!');
+
+            openModal('modal-order-quotas');
+        }
+
         function populateAdminOrderRaffleFilter() {
             const sel = document.getElementById('admin-order-raffle-filter'); if (!sel) return;
             const current = sel.value || 'todas';
@@ -1902,7 +1947,8 @@
                     ? encodeURIComponent(`Olá ${o.name || ''}! Pagamento CONFIRMADO do pedido ${o.id} na campanha "${o.raffleTitle || ''}". Cotas: ${(o.numbers || []).join(', ')}. Boa sorte!`)
                     : encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}".`);
                 const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">${o.status === 'pago' ? 'Comprovante' : 'Cobrar'}</a>` : '';
-                return `<tr><td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td><td class="px-4 py-3">${escapeHtml(o.name)}<div class="text-[11px] text-slate-400">${escapeHtml(o.phone || '')}</div></td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">${waBtn}${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`;
+                const viewQuotasBtn = `<button type="button" onclick="openOrderQuotasModal('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-semibold">Ver cotas</button>`;
+                return `<tr><td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td><td class="px-4 py-3">${escapeHtml(o.name)}<div class="text-[11px] text-slate-400">${escapeHtml(o.phone || '')}</div></td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">${viewQuotasBtn}${waBtn}${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`;
             }).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum pedido encontrado com esses filtros.</td></tr>`;
         }
         function exportOrdersCSV() {
