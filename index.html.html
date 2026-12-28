@@ -4,595 +4,737 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RifaPro - Sua Sorte Começa Aqui</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Firebase SDK (compat) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            DEFAULT: 'var(--brand-color)',
+                            hover: 'var(--brand-color-hover)',
+                            light: 'var(--brand-color-light)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
-        }
         :root {
             --brand-color: #2563eb;
-            --brand-hover: #1d4ed8;
+            --brand-color-hover: #1d4ed8;
+            --brand-color-light: rgba(37, 99, 235, 0.14);
         }
-        .bg-brand { background-color: var(--brand-color); }
-        .bg-brand:hover { background-color: var(--brand-hover); }
-        .text-brand { color: var(--brand-color); }
-        .border-brand { border-color: var(--brand-color); }
-        .ring-brand:focus { --tw-ring-color: var(--brand-color); }
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        .quota-btn {
-            transition: all 0.15s ease;
+        .quota-btn { transition: all 0.15s ease; }
+        .quota-btn:active { transform: scale(0.92); }
+        .quota-available { background-color: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+        .quota-available:hover { background-color: var(--brand-color-light); border-color: var(--brand-color); color: var(--brand-color); }
+        .quota-selected { background-color: var(--brand-color) !important; color: #fff !important; border-color: var(--brand-color) !important; box-shadow: 0 4px 6px -1px var(--brand-color-light); }
+        .quota-reserved { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; cursor: not-allowed; }
+        .quota-paid { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; cursor: not-allowed; text-decoration: line-through; opacity: 0.75; }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
         }
-        .quota-btn:hover:not(:disabled) {
-            transform: translateY(-1px);
+        .pulse-dot::before {
+            content: ''; position: absolute; inset: 0; border-radius: 50%;
+            background-color: inherit; animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
-        /* Animação suave para modais */
-        @keyframes modalIn {
-            from { opacity: 0; transform: scale(0.95) translateY(8px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        .modal-content {
-            animation: modalIn 0.2s ease-out forwards;
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        #toast-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+    <div id="toast-container"></div>
 
-    <!-- ========================================== -->
-    <!-- ÁREA PÚBLICA DO SITE                       -->
-    <!-- ========================================== -->
-    <div id="public-app" class="flex flex-col min-h-screen">
-        <!-- Header -->
-        <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-            <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-                <a href="#" onclick="showPublicView('home'); return false;" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm">
-                        <i data-lucide="ticket" class="w-5 h-5"></i>
+    <!-- PUBLIC VIEW -->
+    <div id="public-view" class="flex flex-col min-h-screen">
+        <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <a href="#" onclick="showPublicSection('home')" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                        <i data-lucide="ticket" class="w-6 h-6"></i>
                     </div>
-                    <span id="site-logo-text" class="font-extrabold text-xl tracking-tight text-slate-900">RifaPro</span>
+                    <div class="flex flex-col">
+                        <span id="site-logo-text" class="font-extrabold text-xl tracking-tight text-slate-900 leading-none">RifaPro</span>
+                        <span id="site-slogan-text" class="text-[10px] font-medium text-slate-500 uppercase tracking-wider mt-0.5">Prêmios Incríveis</span>
+                    </div>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
-                    <a href="#" onclick="showPublicView('home'); return false;" class="hover:text-slate-900 transition">Campanhas</a>
-                    <a href="#como-funciona" class="hover:text-slate-900 transition">Como Funciona</a>
-                    <a href="#ganhadores" class="hover:text-slate-900 transition">Ganhadores</a>
+                <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+                    <a href="#inicio" class="hover:text-brand transition">Início</a>
+                    <a href="#campanhas" class="hover:text-brand transition">Campanhas</a>
+                    <button onclick="openMyOrdersModal()" class="hover:text-brand transition flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-4 h-4"></i> Meus Números
+                    </button>
+                    <a href="#ganhadores" class="hover:text-brand transition">Ganhadores</a>
+                    <a id="header-support-link" href="#" target="_blank" class="hover:text-brand transition">Suporte</a>
                 </nav>
 
-                <div class="flex items-center gap-2">
-                    <button onclick="openMyNumbersModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
-                        <i data-lucide="search" class="w-4 h-4"></i>
-                        <span>Meus Números</span>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openMyOrdersModal()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" title="Meus Números">
+                        <i data-lucide="search" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
         </header>
 
-        <!-- Conteúdo Principal -->
         <main class="flex-1">
-            <!-- Hero Banner -->
-            <section class="relative overflow-hidden bg-slate-900 text-white py-14 sm:py-20">
-                <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:20px_20px]"></div>
-                <div class="max-w-6xl mx-auto px-4 relative z-10 text-center">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-300 text-xs font-bold uppercase tracking-wider mb-5">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                        Plataforma 100% Segura • PIX Automático
+            <section id="inicio" class="relative overflow-hidden bg-slate-900 text-white">
+                <div class="absolute inset-0 z-0">
+                    <img id="hero-bg-image" src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1600&q=80"
+                         alt="Banner Principal" class="w-full h-full object-cover opacity-35"
+                         onerror="this.src='https://placehold.co/1600x700/0f172a/2563eb?text=RifaPro+Premios'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
+                </div>
+
+                <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28 flex flex-col items-center text-center">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold uppercase tracking-wider text-blue-300 mb-5">
+                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                        Sorteios pela Loteria Federal
                     </span>
-                    <h1 id="hero-title" class="text-3xl sm:text-5xl font-black tracking-tight max-w-3xl mx-auto leading-tight">
-                        Realize seus sonhos com apenas alguns cliques!
+                    <h1 id="hero-title" class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight max-w-4xl leading-tight">
+                        Concorra a Carros, Motos e PIX na Conta!
                     </h1>
-                    <p id="hero-subtitle" class="mt-4 text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">
-                        Escolha suas cotas, pague via PIX com confirmação automática instantânea e concorra a prêmios incríveis.
+                    <p id="hero-subtitle" class="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+                        Escolha seus números da sorte em poucos segundos, pague via PIX com confirmação automática pelo Mercado Pago e acompanhe tudo em tempo real.
                     </p>
-                    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-                        <a href="#campanhas" class="px-6 py-3.5 rounded-xl bg-brand text-white font-bold text-sm sm:text-base shadow-lg shadow-blue-500/25 transition flex items-center gap-2">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                            Ver Campanhas Ativas
+                    <div class="mt-8 flex flex-wrap justify-center gap-3">
+                        <a href="#campanhas" class="px-6 py-3.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i> Ver Campanhas Ativas
                         </a>
-                        <button onclick="openMyNumbersModal()" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm sm:text-base transition flex items-center gap-2">
-                            <i data-lucide="ticket" class="w-4 h-4"></i>
-                            Consultar Meus Números
+                        <button onclick="openMyOrdersModal()" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-semibold text-sm sm:text-base transition flex items-center gap-2">
+                            <i data-lucide="ticket" class="w-5 h-5"></i> Consultar Meus Números
                         </button>
                     </div>
                 </div>
             </section>
 
-            <!-- Campanhas em Destaque -->
-            <section id="campanhas" class="max-w-6xl mx-auto px-4 py-12">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <section class="bg-white border-b border-slate-200">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-2 md:grid-cols-4 gap-4 text-center sm:text-left">
+                    <div class="flex items-center justify-center sm:justify-start gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-brand flex items-center justify-center shrink-0"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                        <div><p class="font-bold text-sm text-slate-900">Baixa Automática</p><p class="text-xs text-slate-500">PIX via Mercado Pago</p></div>
+                    </div>
+                    <div class="flex items-center justify-center sm:justify-start gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                        <div><p class="font-bold text-sm text-slate-900">100% Seguro</p><p class="text-xs text-slate-500">Comprovante imediato</p></div>
+                    </div>
+                    <div class="flex items-center justify-center sm:justify-start gap-3">
+                        <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="award" class="w-5 h-5"></i></div>
+                        <div><p class="font-bold text-sm text-slate-900">Loteria Federal</p><p class="text-xs text-slate-500">Sorteios transparentes</p></div>
+                    </div>
+                    <div class="flex items-center justify-center sm:justify-start gap-3">
+                        <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"><i data-lucide="headphones" class="w-5 h-5"></i></div>
+                        <div><p class="font-bold text-sm text-slate-900">Suporte Rápido</p><p class="text-xs text-slate-500">Direto no WhatsApp</p></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="campanhas" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
                     <div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Campanhas em Destaque</h2>
-                        <p class="text-slate-500 text-sm mt-1">Escolha uma campanha ativa e garanta suas cotas agora mesmo.</p>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                            <i data-lucide="flame" class="w-7 h-7 text-brand"></i> Campanhas em Destaque
+                        </h2>
+                        <p class="text-slate-500 mt-1 text-sm sm:text-base">Escolha seu prêmio favorito e garanta suas cotas antes que esgotem.</p>
                     </div>
-                    <div class="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 self-start">
-                        <button onclick="filterRaffles('all')" id="filter-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition">Todas</button>
-                        <button onclick="filterRaffles('ativa')" id="filter-ativa" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Ativas</button>
-                        <button onclick="filterRaffles('finalizada')" id="filter-finalizada" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Finalizadas</button>
+                    <div class="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start">
+                        <button onclick="filterRaffles('todas')" id="filter-todas" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">Todas</button>
+                        <button onclick="filterRaffles('ativa')" id="filter-ativa" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Ativas</button>
+                        <button onclick="filterRaffles('encerrada')" id="filter-encerrada" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Encerradas</button>
                     </div>
                 </div>
+                <div id="raffles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
 
-                <div id="raffles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Renderizado via JS -->
+            <section class="bg-slate-900 text-white py-14">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-10">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold">Como participar?</h2>
+                        <p class="text-slate-400 mt-2 text-sm sm:text-base">Simples, rápido e totalmente automatizado.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-slate-800/70 border border-slate-700 p-6 rounded-2xl">
+                            <div class="w-10 h-10 rounded-xl bg-brand/20 text-brand font-black text-lg flex items-center justify-center mb-4">1</div>
+                            <h3 class="font-bold text-lg mb-1">Escolha a Campanha</h3>
+                            <p class="text-slate-400 text-sm">Selecione o prêmio que deseja concorrer entre as campanhas ativas.</p>
+                        </div>
+                        <div class="bg-slate-800/70 border border-slate-700 p-6 rounded-2xl">
+                            <div class="w-10 h-10 rounded-xl bg-brand/20 text-brand font-black text-lg flex items-center justify-center mb-4">2</div>
+                            <h3 class="font-bold text-lg mb-1">Selecione as Cotas</h3>
+                            <p class="text-slate-400 text-sm">Escolha na grade interativa ou use o modo aleatório para campanhas maiores.</p>
+                        </div>
+                        <div class="bg-slate-800/70 border border-slate-700 p-6 rounded-2xl">
+                            <div class="w-10 h-10 rounded-xl bg-brand/20 text-brand font-black text-lg flex items-center justify-center mb-4">3</div>
+                            <h3 class="font-bold text-lg mb-1">Pague com PIX</h3>
+                            <p class="text-slate-400 text-sm">Copie o código PIX ou escaneie o QR Code gerado pelo Mercado Pago.</p>
+                        </div>
+                        <div class="bg-slate-800/70 border border-slate-700 p-6 rounded-2xl">
+                            <div class="w-10 h-10 rounded-xl bg-brand/20 text-brand font-black text-lg flex items-center justify-center mb-4">4</div>
+                            <h3 class="font-bold text-lg mb-1">Aguarde o Sorteio</h3>
+                            <p class="text-slate-400 text-sm">Seus números são confirmados na hora! Agora é só torcer e acompanhar.</p>
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <!-- Como Funciona -->
-            <section id="como-funciona" class="bg-white border-y border-slate-200 py-14">
-                <div class="max-w-6xl mx-auto px-4">
-                    <div class="text-center mb-10">
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Como participar?</h2>
-                        <p class="text-slate-500 text-sm mt-1">Simples, rápido e totalmente automatizado.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-                            <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-black text-lg mb-4">1</div>
-                            <h3 class="font-bold text-slate-900 text-lg">Escolha a campanha</h3>
-                            <p class="text-slate-600 text-sm mt-2">Selecione o prêmio desejado e clique nos números da sorte ou use a opção Surpresinha.</p>
-                        </div>
-                        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-                            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-black text-lg mb-4">2</div>
-                            <h3 class="font-bold text-slate-900 text-lg">Pague via PIX</h3>
-                            <p class="text-slate-600 text-sm mt-2">Finalize sua reserva com Mercado Pago PIX. A confirmação é automática em poucos segundos.</p>
-                        </div>
-                        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-                            <div class="w-11 h-11 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-black text-lg mb-4">3</div>
-                            <h3 class="font-bold text-slate-900 text-lg">Aguarde o sorteio</h3>
-                            <p class="text-slate-600 text-sm mt-2">Seus números ficam salvos e podem ser consultados a qualquer momento em Meus Números.</p>
-                        </div>
-                    </div>
+            <section id="ganhadores" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="text-brand font-bold text-xs uppercase tracking-wider">Prova Social</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Últimos Ganhadores</h2>
+                    <p class="text-slate-500 mt-2 text-sm sm:text-base">Pessoas reais que acreditaram na sorte e já receberam seus prêmios!</p>
                 </div>
-            </section>
-
-            <!-- Ganhadores -->
-            <section id="ganhadores" class="max-w-6xl mx-auto px-4 py-14">
-                <div class="text-center mb-10">
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Últimos Ganhadores</h2>
-                    <p class="text-slate-500 text-sm mt-1">Transparência total com quem já levou prêmios para casa.</p>
-                </div>
-                <div id="winners-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <!-- Renderizado via JS -->
-                </div>
+                <div id="winners-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
         </main>
 
-        <!-- Footer -->
-        <footer class="bg-slate-900 text-slate-400 py-10 mt-auto">
-            <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-2 text-white font-bold">
-                    <i data-lucide="ticket" class="w-5 h-5 text-blue-400"></i>
-                    <span id="footer-site-name">RifaPro</span>
+        <footer class="bg-slate-950 text-slate-400 border-t border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div>
+                        <div class="flex items-center gap-2 text-white mb-3">
+                            <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center"><i data-lucide="ticket" class="w-5 h-5 text-white"></i></div>
+                            <span id="footer-logo-text" class="font-extrabold text-lg">RifaPro</span>
+                        </div>
+                        <p id="footer-legal-text" class="text-xs leading-relaxed text-slate-400">
+                            Plataforma de sorteios filantrópicos e promoções comerciais. Todos os sorteios são auditados e baseados nos resultados da Loteria Federal da Caixa Econômica Federal.
+                        </p>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold text-sm mb-3">Links Rápidos</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li><a href="#campanhas" class="hover:text-white transition">Campanhas Ativas</a></li>
+                            <li><button onclick="openMyOrdersModal()" class="hover:text-white transition">Meus Números</button></li>
+                            <li><a href="#ganhadores" class="hover:text-white transition">Ganhadores</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold text-sm mb-3">Atendimento & Redes</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i><a id="footer-whatsapp" href="#" target="_blank" class="hover:text-white transition">(64) 99999-9999</a></li>
+                            <li class="flex items-center gap-2"><i data-lucide="instagram" class="w-4 h-4 text-pink-500"></i><a id="footer-instagram" href="#" target="_blank" class="hover:text-white transition">@rifapro.oficial</a></li>
+                            <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-blue-400"></i><span id="footer-email">suporte@rifapro.com.br</span></li>
+                        </ul>
+                    </div>
                 </div>
-                <p id="footer-text" class="text-xs text-center sm:text-left">
-                    © 2026 RifaPro. Todos os direitos reservados. Sorteios transparentes e verificáveis.
-                </p>
-                <div class="flex items-center gap-3">
-                    <a id="footer-whatsapp-link" href="https://wa.me/5564999999999" target="_blank" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 transition" title="Suporte WhatsApp">
-                        <i data-lucide="message-circle" class="w-4 h-4"></i>
-                    </a>
-                    <!-- Cadeado discreto para acesso administrativo -->
-                    <button onclick="switchToAdmin()" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-500 hover:text-white transition" title="Área Administrativa">
-                        <i data-lucide="lock" class="w-4 h-4"></i>
-                    </button>
+                <div class="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+                    <p>© <span id="current-year">2026</span> <span id="footer-copy-name">RifaPro</span>. Todos os direitos reservados.</p>
+                    <div class="flex items-center gap-4">
+                        <p class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-blue-500"></i> Pagamentos processados com segurança via Mercado Pago</p>
+                        <button onclick="switchToAdmin()" title="Acesso Administrativo" class="text-slate-600 hover:text-slate-300 transition p-1 rounded"><i data-lucide="lock" class="w-3.5 h-3.5"></i></button>
+                    </div>
                 </div>
             </div>
         </footer>
     </div>
 
-    <!-- ========================================== -->
-    <!-- PAINEL ADMINISTRATIVO (PROTEGIDO)          -->
-    <!-- ========================================== -->
-    <div id="admin-app" class="hidden min-h-screen bg-slate-100 flex flex-col">
-        <!-- Topbar Admin -->
-        <header class="bg-slate-900 text-white sticky top-0 z-40">
-            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <span class="font-bold text-sm block leading-tight">Painel Admin</span>
-                        <span id="firebase-status-badge" class="text-[11px] font-medium text-amber-300 flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> Conectando...
-                        </span>
-                    </div>
+    <!-- ADMIN VIEW -->
+    <div id="admin-view" class="hidden min-h-screen bg-slate-100 flex">
+        <aside class="w-64 bg-slate-900 text-slate-300 hidden lg:flex flex-col shrink-0">
+            <div class="h-16 px-6 flex items-center gap-2.5 border-b border-slate-800">
+                <div class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                <div>
+                    <span class="font-bold text-white text-sm block leading-none">RifaPro Admin</span>
+                    <span class="text-[10px] text-blue-400 uppercase font-semibold">CMS & Mercado Pago</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="switchToPublic()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition flex items-center gap-1.5">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ver Site
-                    </button>
-                    <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-semibold transition flex items-center gap-1.5">
+            </div>
+            <nav class="flex-1 p-4 space-y-1 text-sm font-medium overflow-y-auto" id="admin-nav">
+                <button onclick="showAdminTab('dashboard')" data-tab="dashboard" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-white bg-slate-800 transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
+                <button onclick="showAdminTab('raffles')" data-tab="raffles" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="ticket" class="w-4 h-4"></i> Gerenciar Rifas</button>
+                <button onclick="showAdminTab('orders')" data-tab="orders" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="shopping-cart" class="w-4 h-4"></i> Pedidos / Vendas</button>
+                <button onclick="showAdminTab('mercadopago')" data-tab="mercadopago" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="qr-code" class="w-4 h-4"></i> Mercado Pago & PIX</button>
+                <button onclick="showAdminTab('appearance')" data-tab="appearance" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="palette" class="w-4 h-4"></i> Editar Todo o Site</button>
+                <button onclick="showAdminTab('winners')" data-tab="winners" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="trophy" class="w-4 h-4"></i> Ganhadores</button>
+                <button onclick="showAdminTab('draw')" data-tab="draw" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="dices" class="w-4 h-4 text-amber-400"></i> Realizar Sorteio</button>
+            </nav>
+            <div class="p-4 border-t border-slate-800">
+                <button onclick="switchToPublic()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition">
+                    <i data-lucide="external-link" class="w-4 h-4"></i> Ver Site Público
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileAdminMenu()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                    <h2 id="admin-page-title" class="font-bold text-lg text-slate-900">Dashboard</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="firebase-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span> Conectando ao Firestore...
+                    </span>
+                    <button onclick="logoutAdmin()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold border border-red-200 transition">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sair
                     </button>
+                    <button onclick="switchToPublic()" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Ver Site</button>
                 </div>
-            </div>
-        </header>
+            </header>
 
-        <div class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
-            <!-- Tabs Admin -->
-            <div class="flex flex-wrap gap-2 mb-6 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-                <button onclick="switchAdminTab('dashboard')" id="tab-dashboard" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-brand text-white transition flex items-center gap-1.5">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Dashboard
-                </button>
-                <button onclick="switchAdminTab('raffles')" id="tab-raffles" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
-                    <i data-lucide="ticket" class="w-4 h-4"></i> Rifas
-                </button>
-                <button onclick="switchAdminTab('orders')" id="tab-orders" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
-                    <i data-lucide="shopping-bag" class="w-4 h-4"></i> Pedidos
-                </button>
-                <button onclick="switchAdminTab('draw')" id="tab-draw" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
-                    <i data-lucide="trophy" class="w-4 h-4"></i> Sorteio
-                </button>
-                <button onclick="switchAdminTab('settings')" id="tab-settings" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
-                    <i data-lucide="settings" class="w-4 h-4"></i> Configurações
-                </button>
+            <div id="mobile-admin-menu" class="hidden lg:hidden bg-slate-900 text-white p-3 space-y-1 text-sm border-b border-slate-800">
+                <button onclick="showAdminTab('dashboard'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Dashboard</button>
+                <button onclick="showAdminTab('raffles'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Gerenciar Rifas</button>
+                <button onclick="showAdminTab('orders'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Pedidos / Vendas</button>
+                <button onclick="showAdminTab('mercadopago'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Mercado Pago & PIX</button>
+                <button onclick="showAdminTab('appearance'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Editar Todo o Site</button>
+                <button onclick="showAdminTab('winners'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Ganhadores</button>
+                <button onclick="showAdminTab('draw'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Realizar Sorteio</button>
             </div>
 
-            <!-- Conteúdo Tab: Dashboard -->
-            <div id="admin-tab-dashboard" class="space-y-6">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <p class="text-xs font-semibold text-slate-500">Arrecadação (Pagos)</p>
-                        <h3 id="kpi-revenue" class="text-2xl font-black text-emerald-600 mt-1">R$ 0,00</h3>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <p class="text-xs font-semibold text-slate-500">Cotas Vendidas</p>
-                        <h3 id="kpi-sold" class="text-2xl font-black text-slate-900 mt-1">0</h3>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <p class="text-xs font-semibold text-slate-500">Pedidos Pendentes</p>
-                        <h3 id="kpi-pending" class="text-2xl font-black text-amber-500 mt-1">0</h3>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <p class="text-xs font-semibold text-slate-500">Campanhas Ativas</p>
-                        <h3 id="kpi-active" class="text-2xl font-black text-brand mt-1">0</h3>
-                    </div>
-                </div>
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-bold text-slate-900">Acesso Rápido</h3>
-                        <p class="text-xs text-slate-500">Crie uma nova campanha ou acompanhe seus pedidos em tempo real.</p>
-                    </div>
-                    <button onclick="openRaffleModal()" class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-bold transition flex items-center gap-2">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Nova Rifa
-                    </button>
-                </div>
-            </div>
-
-            <!-- Conteúdo Tab: Rifas -->
-            <div id="admin-tab-raffles" class="hidden space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-extrabold text-slate-900">Gerenciar Rifas</h2>
-                    <button onclick="openRaffleModal()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Rifa
-                    </button>
-                </div>
-                <div id="admin-raffles-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-            </div>
-
-            <!-- Conteúdo Tab: Pedidos -->
-            <div id="admin-tab-orders" class="hidden space-y-4">
-                <h2 class="text-lg font-extrabold text-slate-900">Pedidos e Reservas</h2>
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
-                            <tr>
-                                <th class="p-3.5">Pedido</th>
-                                <th class="p-3.5">Cliente</th>
-                                <th class="p-3.5">Números</th>
-                                <th class="p-3.5">Valor</th>
-                                <th class="p-3.5">Status</th>
-                                <th class="p-3.5 text-right">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="admin-orders-tbody" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Conteúdo Tab: Sorteio -->
-            <div id="admin-tab-draw" class="hidden space-y-4">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm max-w-xl mx-auto text-center">
-                    <h2 class="text-xl font-black text-slate-900 mb-2">Realizar Sorteio Oficial</h2>
-                    <p class="text-xs text-slate-500 mb-5">Sorteia aleatoriamente um número entre os pedidos com status <strong>pago</strong>.</p>
-                    <select id="draw-raffle-select" class="w-full p-3 rounded-xl border border-slate-300 text-sm mb-4"></select>
-                    <div id="draw-display" class="py-10 bg-slate-900 text-white rounded-2xl font-black text-5xl tracking-widest mb-5">----</div>
-                    <button onclick="runOfficialDraw()" class="w-full py-3.5 rounded-xl bg-brand text-white font-bold text-sm shadow-lg transition">
-                        Sortear Ganhador Agora
-                    </button>
-                    <div id="draw-winner-info" class="hidden mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-left"></div>
-                </div>
-            </div>
-
-            <!-- Conteúdo Tab: Configurações -->
-            <div id="admin-tab-settings" class="hidden">
-                <form onsubmit="saveSiteSettings(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 max-w-2xl">
-                    <h2 class="text-lg font-extrabold text-slate-900 mb-2">Configurações do Site</h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Site</label>
-                            <input id="cfg-site-name" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" id="admin-content">
+                <div id="tab-dashboard" class="admin-tab space-y-6 fade-in">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase"><span>Faturamento Pago</span><i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-500"></i></div>
+                            <p id="kpi-revenue" class="text-2xl font-black text-slate-900 mt-2">R$ 0,00</p>
+                            <p class="text-xs text-emerald-600 mt-1 font-medium">Confirmado via PIX / Manual</p>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Cor Principal</label>
-                            <input id="cfg-brand-color" type="color" class="w-full h-10 p-1 rounded-xl border border-slate-300">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase"><span>Cotas Vendidas</span><i data-lucide="ticket" class="w-4 h-4 text-blue-500"></i></div>
+                            <p id="kpi-quotas" class="text-2xl font-black text-slate-900 mt-2">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Em todas as campanhas</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase"><span>Pedidos Pagos</span><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i></div>
+                            <p id="kpi-paid-orders" class="text-2xl font-black text-slate-900 mt-2">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Baixados com sucesso</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase"><span>Pedidos Pendentes</span><i data-lucide="clock" class="w-4 h-4 text-amber-500"></i></div>
+                            <p id="kpi-pending-orders" class="text-2xl font-black text-slate-900 mt-2">0</p>
+                            <p class="text-xs text-amber-600 mt-1 font-medium">Aguardando PIX</p>
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Título do Banner (Hero)</label>
-                        <input id="cfg-hero-title" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Subtítulo do Banner</label>
-                        <textarea id="cfg-hero-subtitle" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp de Suporte (com DDI/DDD)</label>
-                            <input id="cfg-whatsapp" type="text" placeholder="5564999999999" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-brand"></i> Progresso das Campanhas Ativas</h3>
+                            <div id="dashboard-chart-bars" class="space-y-4"></div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Chave PIX (Fallback)</label>
-                            <input id="cfg-pix-key" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="zap" class="w-5 h-5 text-amber-500"></i> Ações Rápidas</h3>
+                            <div class="space-y-3">
+                                <button onclick="showAdminTab('raffles'); openRaffleEditor()" class="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="plus" class="w-4 h-4"></i> Nova Rifa</button>
+                                <button onclick="showAdminTab('draw')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="dices" class="w-4 h-4"></i> Realizar Sorteio</button>
+                                <button onclick="showAdminTab('mercadopago')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="settings" class="w-4 h-4"></i> Configurar Mercado Pago</button>
+                                <button onclick="resetDemoData()" class="w-full py-2 px-4 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-medium text-xs flex items-center justify-center gap-2 transition mt-4"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restaurar Dados de Demonstração</button>
+                            </div>
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Recebedor PIX</label>
-                        <input id="cfg-pix-name" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+
+                <div id="tab-raffles" class="admin-tab hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div><h3 class="font-bold text-slate-900 text-lg">Suas Campanhas / Rifas</h3><p class="text-sm text-slate-500">Crie, edite valores, modo de escolha (grade ou aleatório), cotas e status.</p></div>
+                        <button onclick="openRaffleEditor()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm flex items-center gap-2 shadow-sm self-start"><i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Rifa</button>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Texto do Rodapé</label>
-                        <input id="cfg-footer-text" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                    <div id="admin-raffles-list" class="grid grid-cols-1 gap-4"></div>
+                </div>
+
+                <div id="tab-orders" class="admin-tab hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Aprove pagamentos manualmente, libere reservas ou exclua pedidos.</p></div>
+                        <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
+                            <option value="todos">Todos os Status</option>
+                            <option value="pago">Apenas Pagos</option>
+                            <option value="pendente">Apenas Pendentes</option>
+                            <option value="cancelado">Cancelados</option>
+                        </select>
                     </div>
-                    <button type="submit" class="px-6 py-3 rounded-xl bg-brand text-white font-bold text-sm transition">
-                        Salvar Configurações
-                    </button>
-                </form>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                    <tr>
+                                        <th class="px-4 py-3">ID / Data</th><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Campanha</th>
+                                        <th class="px-4 py-3">Cotas</th><th class="px-4 py-3">Valor</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-orders-table" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-mercadopago" class="admin-tab hidden space-y-6 fade-in max-w-4xl">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                            <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="qr-code" class="w-6 h-6"></i></div>
+                            <div><h3 class="font-bold text-slate-900 text-lg">Integração Mercado Pago (PIX Automático)</h3><p class="text-sm text-slate-500">As chamadas de API e o Webhook rodam nas rotas serverless da Vercel.</p></div>
+                        </div>
+                        <form onsubmit="saveMercadoPagoConfig(event)" class="mt-6 space-y-5">
+                            <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div><p class="font-semibold text-sm text-slate-900">Confirmação Automática via Webhook</p><p class="text-xs text-slate-500">Baixar pedido instantaneamente quando o Mercado Pago confirmar o PIX.</p></div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="mp-auto-webhook" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div><p class="font-semibold text-sm text-slate-900">Modo de Operação</p><p class="text-xs text-slate-500">Ambiente de testes ou produção real.</p></div>
+                                <select id="mp-mode" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                                    <option value="sandbox">Sandbox (Testes)</option>
+                                    <option value="production">Produção (Real)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">Public Key (Chave Pública)</label>
+                                <input type="text" id="mp-public-key" placeholder="APP_USR-..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">URL do Webhook (Vercel)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="mp-webhook-url" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm font-mono">
+                                    <button type="button" onclick="copyText(document.getElementById('mp-webhook-url').value, 'URL do Webhook copiada!')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 shrink-0">Copiar</button>
+                                </div>
+                            </div>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow-sm transition">Salvar Configurações Mercado Pago</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="tab-appearance" class="admin-tab hidden space-y-6 fade-in max-w-4xl">
+                    <form onsubmit="saveSiteConfig(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="pb-4 border-b border-slate-100"><h3 class="font-bold text-slate-900 text-lg">Aparência & Conteúdo Global</h3></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Nome do Site</label><input type="text" id="cfg-site-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Slogan</label><input type="text" id="cfg-site-slogan" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Cor Primária do Tema</label>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <input type="color" id="cfg-brand-color" oninput="previewBrandColor(this.value)" class="w-12 h-10 rounded-lg border border-slate-300 cursor-pointer p-0.5">
+                                <button type="button" onclick="setBrandPreset('#2563eb')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">Azul</button>
+                                <button type="button" onclick="setBrandPreset('#10b981')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white">Esmeralda</button>
+                                <button type="button" onclick="setBrandPreset('#7c3aed')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white">Roxo</button>
+                                <button type="button" onclick="setBrandPreset('#e11d48')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white">Vermelho</button>
+                                <button type="button" onclick="setBrandPreset('#f59e0b')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white">Laranja</button>
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 space-y-4">
+                            <h4 class="font-bold text-slate-900">Banner Principal (Hero)</h4>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Título Principal</label><input type="text" id="cfg-hero-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Subtítulo</label><textarea id="cfg-hero-subtitle" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">URL da Imagem de Fundo</label><input type="url" id="cfg-hero-image" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Chave PIX (fallback)</label><input type="text" id="cfg-pix-key" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Recebedor PIX</label><input type="text" id="cfg-pix-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">WhatsApp</label><input type="text" id="cfg-whatsapp" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">Instagram</label><input type="text" id="cfg-instagram" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                            <div><label class="block text-sm font-semibold text-slate-700 mb-1">E-mail de Suporte</label><input type="email" id="cfg-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                        </div>
+                        <div><label class="block text-sm font-semibold text-slate-700 mb-1">Texto do Rodapé</label><textarea id="cfg-footer-text" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow-sm transition">Salvar Alterações do Site</button>
+                    </form>
+                </div>
+
+                <div id="tab-winners" class="admin-tab hidden space-y-6 fade-in">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm max-w-2xl">
+                        <h3 class="font-bold text-slate-900 text-lg mb-4">Adicionar Novo Ganhador</h3>
+                        <form onsubmit="addWinner(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nome</label><input type="text" id="win-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Número Sorteado</label><input type="text" id="win-number" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                            </div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Prêmio</label><input type="text" id="win-prize" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input type="text" id="win-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                                <div><label class="block text-xs font-semibold text-slate-600 mb-1">URL da Foto</label><input type="url" id="win-photo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                            </div>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm">Adicionar Ganhador</button>
+                        </form>
+                    </div>
+                    <div id="admin-winners-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <div id="tab-draw" class="admin-tab hidden space-y-6 fade-in max-w-3xl mx-auto">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4"><i data-lucide="dices" class="w-9 h-9"></i></div>
+                        <h3 class="text-2xl font-black text-slate-900">Realizar Sorteio Oficial</h3>
+                        <p class="text-sm text-slate-500 mt-1">Sorteia apenas entre cotas <strong>PAGAS</strong>.</p>
+                        <div class="mt-6 max-w-md mx-auto"><select id="draw-raffle-select" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm"></select></div>
+                        <div class="my-8 p-8 rounded-3xl bg-slate-900 text-white shadow-inner">
+                            <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">Número Sorteado</p>
+                            <div id="draw-display-number" class="text-6xl sm:text-7xl font-black tracking-widest text-emerald-400 font-mono">---</div>
+                            <p id="draw-winner-info" class="text-sm text-slate-300 mt-4 font-medium min-h-[24px]"></p>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button id="btn-start-draw" onclick="startOfficialDraw()" class="px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-lg transition flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5"></i> Girar Roleta & Sortear</button>
+                            <a id="btn-whatsapp-winner" href="#" target="_blank" class="hidden px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Chamar no WhatsApp</a>
+                            <button id="btn-save-winner" onclick="saveDrawnWinner()" class="hidden px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i> Salvar Ganhador</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAIS -->
+    <div id="modal-raffle-detail" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="detail-title" class="font-extrabold text-lg text-slate-900 truncate pr-4">Título da Rifa</h3>
+                <button onclick="closeModal('modal-raffle-detail')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="relative rounded-2xl overflow-hidden bg-slate-100 aspect-video md:aspect-auto md:h-64">
+                        <img id="detail-image" src="" alt="" class="w-full h-full object-cover">
+                        <span id="detail-mode-badge" class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold uppercase shadow bg-slate-900/85 text-white">Grade</span>
+                    </div>
+                    <div class="flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase">Valor por cota</span>
+                                <span id="detail-draw-date" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">Sorteio: --/--/----</span>
+                            </div>
+                            <div id="detail-price" class="text-3xl font-black text-brand mb-3">R$ 0,00</div>
+                            <p id="detail-description" class="text-sm text-slate-600 leading-relaxed"></p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-slate-600">Progresso das vendas</span>
+                                <span id="detail-progress-text" class="text-brand">0%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="detail-progress-bar" class="h-full bg-brand rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODO ALEATÓRIO (RIFAS GRANDES) -->
+                <div id="random-mode-panel" class="hidden bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="shuffle" class="w-5 h-5 text-brand"></i> Escolha Aleatória (Surpresinha)</h4>
+                            <p class="text-xs text-slate-500">Campanha configurada para sorteio automático de cotas disponíveis.</p>
+                        </div>
+                        <span id="random-available-count" class="text-xs font-bold text-brand bg-blue-50 px-3 py-1 rounded-full">0 livres</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <button type="button" onclick="setRandomQuotaCount(5)" class="py-3 rounded-xl bg-white border border-slate-300 hover:border-brand font-bold text-sm">+5 cotas</button>
+                        <button type="button" onclick="setRandomQuotaCount(10)" class="py-3 rounded-xl bg-white border border-slate-300 hover:border-brand font-bold text-sm">+10 cotas</button>
+                        <button type="button" onclick="setRandomQuotaCount(25)" class="py-3 rounded-xl bg-white border border-slate-300 hover:border-brand font-bold text-sm">+25 cotas</button>
+                        <button type="button" onclick="setRandomQuotaCount(50)" class="py-3 rounded-xl bg-white border border-slate-300 hover:border-brand font-bold text-sm">+50 cotas</button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="random-qty-input" min="1" value="5" onchange="setRandomQuotaCount(this.value)" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center">
+                        <button type="button" onclick="rerollRandomQuotas()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sortear novos números
+                        </button>
+                    </div>
+                    <div id="random-preview-numbers" class="text-xs font-mono bg-white p-3 rounded-xl border border-slate-200 text-slate-700 break-words"></div>
+                </div>
+
+                <!-- MODO GRADE (ESCOLHA MANUAL) -->
+                <div id="grid-mode-panel" class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="mouse-pointer-click" class="w-5 h-5 text-brand"></i> Escolha seus números</h4>
+                        <div class="flex items-center gap-3 text-xs font-medium">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span> Livre</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-brand"></span> Escolhido</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-300"></span> Reservado</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-200 border border-sky-300"></span> Pago</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-xs font-bold text-slate-500 w-full mb-0.5">Escolha aleatória rápida:</span>
+                        <button onclick="selectRandomQuotas(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">🎲 +1</button>
+                        <button onclick="selectRandomQuotas(5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+5</button>
+                        <button onclick="selectRandomQuotas(10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+10</button>
+                        <button onclick="selectRandomQuotas(25)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+25</button>
+                        <button onclick="clearSelectedQuotas()" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs ml-auto">Limpar seleção</button>
+                    </div>
+                    <div id="quotas-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 max-h-64 overflow-y-auto p-1"></div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:px-6 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+                <div class="text-center sm:text-left">
+                    <p class="text-xs text-slate-500 font-medium"><span id="selected-count" class="font-bold text-slate-900">0</span> número(s) selecionado(s)</p>
+                    <p id="selected-total-price" class="text-2xl font-black text-slate-900">R$ 0,00</p>
+                </div>
+                <button id="btn-go-checkout" onclick="openCheckoutModal()" disabled class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i data-lucide="arrow-right-circle" class="w-5 h-5"></i> Reservar e Pagar com PIX
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAIS                                     -->
-    <!-- ========================================== -->
-
-    <!-- Modal: Login Admin -->
-    <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-content bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> Acesso Administrativo</h3>
-                <button onclick="closeModal('modal-admin-login')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-lg text-slate-900">Finalizar Reserva</h3>
+                <button onclick="closeModal('modal-checkout')" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form onsubmit="handleAdminLogin(event)" class="p-5 space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
-                    <input id="admin-login-email" type="email" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
+            <form onsubmit="createOrderAndShowPix(event)" class="p-6 space-y-4">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+                    <p class="font-bold text-slate-900" id="checkout-summary-raffle">Rifa</p>
+                    <p class="text-xs text-slate-500 mt-1">Números: <span id="checkout-summary-numbers" class="font-mono font-bold text-slate-700"></span></p>
+                    <p class="text-base font-black text-brand mt-1" id="checkout-summary-total">R$ 0,00</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Senha</label>
-                    <input id="admin-login-password" type="password" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo *</label><input type="text" id="buy-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp *</label><input type="tel" id="buy-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label><input type="email" id="buy-email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">CPF *</label><input type="text" id="buy-cpf" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                 </div>
-                <p id="admin-login-error" class="hidden text-xs text-red-600 font-semibold"></p>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white font-bold text-sm">Entrar no Painel</button>
+                <button type="submit" id="btn-submit-pix" class="w-full py-3.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 mt-2">
+                    <i data-lucide="qr-code" class="w-5 h-5"></i> Gerar PIX Mercado Pago
+                </button>
             </form>
         </div>
     </div>
 
-    <!-- Modal: Criar/Editar Rifa -->
-    <div id="modal-edit-raffle" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-content bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 id="modal-raffle-title" class="font-bold text-sm">Nova Rifa</h3>
-                <button onclick="closeModal('modal-edit-raffle')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div id="modal-pix" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden fade-in text-center">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2"><i data-lucide="qr-code" class="w-5 h-5 text-emerald-400"></i><span class="font-bold text-sm">Pagamento PIX Mercado Pago</span></div>
+                <button onclick="closeModal('modal-pix')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form onsubmit="saveRaffle(event)" class="p-5 space-y-3 overflow-y-auto">
-                <input type="hidden" id="raffle-id">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Título da Campanha</label>
-                    <input id="raffle-title" type="text" required placeholder="Ex: iPhone 16 Pro Max" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+            <div id="pix-waiting-state" class="p-6 space-y-4">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
+                    <span class="relative w-2.5 h-2.5 rounded-full bg-amber-500 pulse-dot"></span> Aguardando confirmação automática...
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição</label>
-                    <textarea id="raffle-desc" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                    <p class="text-xs text-slate-500">Valor a pagar</p>
+                    <p id="pix-amount" class="text-3xl font-black text-slate-900">R$ 0,00</p>
+                    <p class="text-xs text-slate-500 mt-1">Expira em <span id="pix-timer" class="font-mono font-bold text-red-600">15:00</span></p>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor da Cota (R$)</label>
-                        <input id="raffle-price" type="number" step="0.01" min="0.01" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Total de Cotas</label>
-                        <input id="raffle-total" type="number" min="10" max="10000" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                <div class="w-44 h-44 mx-auto bg-white p-2 rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center">
+                    <img id="pix-qr-img" src="" alt="QR Code PIX" class="hidden w-full h-full object-contain rounded-xl">
+                    <svg id="pix-qr-svg" viewBox="0 0 100 100" class="w-full h-full text-slate-900">
+                        <rect width="100" height="100" fill="#fff"/>
+                        <path fill="currentColor" d="M10,10 h25 v25 h-25 z M15,15 v15 h15 v-15 z M19,19 h7 v7 h-7 z M65,10 h25 v25 h-25 z M70,15 v15 h15 v-15 z M74,19 h7 v7 h-7 z M10,65 h25 v25 h-25 z M15,70 v15 h15 v-15 z M19,74 h7 v7 h-7 z"/>
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-600">PIX Copia e Cola:</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="pix-copy-code" readonly class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px] font-mono text-slate-600">
+                        <button onclick="copyText(document.getElementById('pix-copy-code').value, 'Código PIX copiado!')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Copiar</button>
                     </div>
                 </div>
+                <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                    <a id="pix-whatsapp-proof" href="#" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Enviar Comprovante pelo WhatsApp</a>
+                </div>
+            </div>
+            <div id="pix-paid-state" class="hidden p-8 space-y-4">
+                <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-12 h-12"></i></div>
+                <h4 class="text-2xl font-black text-slate-900">Pagamento Confirmado!</h4>
+                <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-left text-sm space-y-1">
+                    <p><strong>Pedido:</strong> <span id="receipt-order-id" class="font-mono"></span></p>
+                    <p><strong>Campanha:</strong> <span id="receipt-raffle"></span></p>
+                    <p><strong>Seus Números:</strong> <span id="receipt-numbers" class="font-mono font-bold text-emerald-700"></span></p>
+                    <p><strong>Valor Pago:</strong> <span id="receipt-total" class="font-bold"></span></p>
+                </div>
+                <button onclick="closeModal('modal-pix')" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm">Concluir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-my-orders" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="search" class="w-5 h-5 text-brand"></i> Meus Números</h3>
+                <button onclick="closeModal('modal-my-orders')" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                <div class="flex gap-2">
+                    <input type="text" id="search-order-input" placeholder="Nome, telefone ou CPF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    <button onclick="searchMyOrders()" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shrink-0">Buscar</button>
+                </div>
+                <div id="my-orders-results" class="space-y-3 pt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <div class="flex items-center gap-2"><i data-lucide="lock" class="w-5 h-5 text-blue-400"></i><h3 class="font-extrabold text-base">Acesso Administrativo</h3></div>
+                <button onclick="closeModal('modal-admin-login')" class="p-1 rounded-full hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label><input type="email" id="admin-login-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Senha</label><input type="password" id="admin-login-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                <p id="admin-login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg"></p>
+                <button type="submit" id="btn-admin-login-submit" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow transition flex items-center justify-center gap-2"><i data-lucide="log-in" class="w-4 h-4"></i> Entrar no Painel</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-edit-raffle" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden fade-in my-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <h3 id="modal-raffle-editor-title" class="font-extrabold text-base">Criar Nova Rifa</h3>
+                <button onclick="closeModal('modal-edit-raffle')" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveRaffle(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-raffle-id">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Título da Rifa *</label><input type="text" id="edit-raffle-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                 <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Valor da Cota (R$) *</label><input type="number" step="0.01" min="0.01" id="edit-raffle-price" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Total de Cotas *</label><input type="number" min="10" max="100000" id="edit-raffle-total" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Data do Sorteio</label>
-                        <input id="raffle-date" type="text" placeholder="Ex: 30/12/2026" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Escolha de Cotas</label>
+                        <select id="edit-raffle-selection-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="grid">Grade (Cliente escolhe)</option>
+                            <option value="random">Aleatório (Rifa grande)</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
-                        <select id="raffle-status" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                        <select id="edit-raffle-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
                             <option value="ativa">Ativa</option>
-                            <option value="finalizada">Finalizada</option>
+                            <option value="breve">Em Breve</option>
+                            <option value="encerrada">Encerrada</option>
                         </select>
                     </div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Data do Sorteio</label><input type="text" id="edit-raffle-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">URL da Imagem de Capa</label>
-                    <input id="raffle-image" type="url" placeholder="https://..." class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">URL da Imagem *</label><input type="url" id="edit-raffle-image" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Descrição</label><textarea id="edit-raffle-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-raffle')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow">Salvar Rifa</button>
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-brand text-white font-bold text-sm mt-2">Salvar Campanha</button>
             </form>
         </div>
     </div>
 
-    <!-- Modal: Seleção de Cotas -->
-    <div id="modal-raffle-detail" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-        <div class="modal-content bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <div>
-                    <h3 id="detail-title" class="font-bold text-base">Campanha</h3>
-                    <p id="detail-price" class="text-xs text-blue-300 font-semibold">R$ 0,00 por cota</p>
-                </div>
-                <button onclick="closeModal('modal-raffle-detail')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-4 overflow-y-auto flex-1 space-y-4">
-                <!-- Seleção Rápida -->
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button onclick="pickRandomQuotas(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+1</button>
-                        <button onclick="pickRandomQuotas(5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+5</button>
-                        <button onclick="pickRandomQuotas(10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+10</button>
-                        <button onclick="pickRandomQuotas(25)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+25</button>
-                    </div>
-                    <button onclick="clearSelectedQuotas()" class="text-xs font-semibold text-red-600 hover:underline">Limpar seleção</button>
-                </div>
-                <!-- Legenda -->
-                <div class="flex flex-wrap gap-4 text-xs font-semibold text-slate-600">
-                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border border-slate-300"></span> Disponível</span>
-                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span> Reservado</span>
-                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Pago</span>
-                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-brand"></span> Selecionado</span>
-                </div>
-                <!-- Grade -->
-                <div id="quotas-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5"></div>
-            </div>
-            <!-- Barra inferior Checkout -->
-            <div class="border-t border-slate-200 p-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium"><span id="selected-count">0</span> cota(s) selecionada(s)</p>
-                    <p id="selected-total" class="text-lg font-black text-slate-900">R$ 0,00</p>
-                </div>
-                <button onclick="openCheckoutModal()" id="btn-go-checkout" disabled class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand text-white font-bold text-sm disabled:opacity-40 transition">
-                    Finalizar Reserva
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal: Dados do Comprador -->
-    <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-content bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm">Seus Dados para a Reserva</h3>
-                <button onclick="closeModal('modal-checkout')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <form onsubmit="createOrderAndShowPix(event)" class="p-5 space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo</label>
-                    <input id="buy-name" type="text" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Telefone</label>
-                    <input id="buy-phone" type="tel" required placeholder="(64) 99999-9999" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
-                    <input id="buy-email" type="email" required class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">CPF (Opcional)</label>
-                    <input id="buy-cpf" type="text" placeholder="000.000.000-00" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-                </div>
-                <button type="submit" id="btn-submit-pix" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-                    <i data-lucide="qr-code" class="w-4 h-4"></i> Gerar PIX Mercado Pago
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal: Pagamento PIX -->
-    <div id="modal-pix" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-content bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="qr-code" class="w-4 h-4 text-emerald-400"></i> Pagamento PIX Mercado Pago
-                </h3>
-                <button onclick="closePixModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-5 text-center">
-                <!-- Estado: Aguardando Pagamento -->
-                <div id="pix-waiting-state" class="space-y-4">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                        Aguardando confirmação automática...
-                    </div>
-                    <div>
-                        <p class="text-xs text-slate-500">Valor a pagar</p>
-                        <p id="pix-amount" class="text-3xl font-black text-slate-900">R$ 0,00</p>
-                        <p class="text-xs text-slate-500 mt-1">Expira em <span id="pix-timer" class="font-bold text-red-600">15:00</span></p>
-                    </div>
-
-                    <!-- QR Code Real (Imagem base64 do Mercado Pago) ou Loader -->
-                    <div id="pix-qr-container" class="w-48 h-48 mx-auto rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
-                        <img id="pix-qr-img" src="" alt="QR Code PIX" class="hidden w-full h-full object-contain">
-                        <div id="pix-qr-loading" class="text-xs text-slate-500 font-semibold">Gerando QR Code...</div>
-                    </div>
-
-                    <div class="text-left">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">PIX Copia e Cola:</label>
-                        <div class="flex gap-2">
-                            <input id="pix-copy-code" type="text" readonly class="flex-1 p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono">
-                            <button onclick="copyPixCode()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copiar</button>
-                        </div>
-                    </div>
-
-                    <a id="pix-whatsapp-proof" href="#" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-                        <i data-lucide="message-circle" class="w-4 h-4"></i> Enviar Comprovante pelo WhatsApp
-                    </a>
-                </div>
-
-                <!-- Estado: Pago -->
-                <div id="pix-paid-state" class="hidden py-6 space-y-3">
-                    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                        <i data-lucide="check-circle-2" class="w-10 h-10"></i>
-                    </div>
-                    <h4 class="text-xl font-black text-slate-900">Pagamento Confirmado!</h4>
-                    <p class="text-sm text-slate-600">Suas cotas foram garantidas com sucesso. Boa sorte no sorteio!</p>
-                    <button onclick="closePixModal()" class="w-full py-3 rounded-xl bg-brand text-white font-bold text-sm mt-2">Concluir</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal: Meus Números -->
-    <div id="modal-my-numbers" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-content bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm">Consultar Meus Números</h3>
-                <button onclick="closeModal('modal-my-numbers')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-5 space-y-4">
-                <div class="flex gap-2">
-                    <input id="search-my-numbers" type="text" placeholder="Telefone, nome ou CPF..." class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm">
-                    <button onclick="searchMyOrders()" class="px-4 py-2.5 rounded-xl bg-brand text-white text-sm font-bold">Buscar</button>
-                </div>
-                <div id="my-numbers-results" class="space-y-3 max-h-72 overflow-y-auto"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toast de Notificação -->
-    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2"></div>
-
-    <!-- ========================================== -->
-    <!-- JAVASCRIPT / FIREBASE / LÓGICA DO APP      -->
-    <!-- ========================================== -->
     <script>
-        // 1. Configuração do Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyD8oGfeh_cMvZetVMJOXsrytpP82BJJFlg",
             authDomain: "databaserifas.firebaseapp.com",
@@ -603,755 +745,538 @@
             measurementId: "G-R0T1LLP3TJ"
         };
 
-        let fbApp = null, fbAuth = null, fbDb = null;
+        let fbApp = null, fbAuth = null, fbDb = null, currentUser = null, unsubscribeOrderListener = null;
         try {
             fbApp = firebase.initializeApp(firebaseConfig);
             fbAuth = firebase.auth();
             fbDb = firebase.firestore();
-            firebase.analytics();
-        } catch (err) {
-            console.warn("Firebase init warning:", err);
-        }
+            if (typeof firebase.analytics === 'function') firebase.analytics();
+        } catch (err) { console.warn('Firebase init:', err); }
 
-        // 2. Estado Inicial Padrão
         const DEFAULT_DATA = {
             config: {
-                siteName: 'RifaPro',
-                brandColor: '#2563eb',
-                heroTitle: 'Realize seus sonhos com apenas alguns cliques!',
-                heroSubtitle: 'Escolha suas cotas, pague via PIX com confirmação automática instantânea e concorra a prêmios incríveis.',
-                whatsapp: '5564999999999',
-                pixKey: '',
-                pixName: 'RIFAPRO',
-                footerText: '© 2026 RifaPro. Todos os direitos reservados. Sorteios transparentes e verificáveis.'
+                siteName: "RifaPro", siteSlogan: "Prêmios Incríveis", brandColor: "#2563eb",
+                heroTitle: "Concorra a Carros, Motos e PIX na Conta!",
+                heroSubtitle: "Escolha seus números da sorte em poucos segundos, pague via PIX com confirmação automática pelo Mercado Pago e acompanhe tudo em tempo real.",
+                heroImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1600&q=80",
+                pixKey: "suporte@rifapro.com.br", pixName: "RIFAPRO OFICIAL",
+                whatsapp: "5564999999999", instagram: "@rifapro.oficial", email: "suporte@rifapro.com.br",
+                footerText: "Plataforma de sorteios filantrópicos e promoções comerciais. Todos os sorteios são auditados e baseados nos resultados da Loteria Federal da Caixa Econômica Federal."
             },
+            mercadoPago: { autoWebhook: true, mode: "production", publicKey: "", webhookUrl: "https://rifapro-psi.vercel.app/api/webhook-mp" },
             raffles: [
-                {
-                    id: 'rifa-demo-1',
-                    title: 'PIX de R$ 1.000,00 na Conta',
-                    desc: 'Sorteio ao vivo assim que todas as cotas forem preenchidas.',
-                    price: 1.50,
-                    totalQuotas: 100,
-                    date: 'Em breve',
-                    status: 'ativa',
-                    image: 'https://placehold.co/600x400/2563eb/ffffff?text=PIX+R$+1.000'
-                }
+                { id: "r1", title: "Honda CB 300F Twister 0km + Tanque Cheio", price: 19.90, totalQuotas: 100, selectionMode: "grid", status: "ativa", drawDate: "28/02/2027", image: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80", description: "Concorra a uma Honda CB 300F Twister 0km com documentação paga." },
+                { id: "r2", title: "Mega Ação 10.000 Cotas — R$ 50.000 no PIX", price: 1.50, totalQuotas: 10000, selectionMode: "random", status: "ativa", drawDate: "15/03/2027", image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=900&q=80", description: "Campanha de alto volume com distribuição aleatória automática de cotas livres." }
             ],
             orders: [],
-            winners: [
-                {
-                    id: 'win-1',
-                    name: 'Carlos M.',
-                    prize: 'iPhone 15 Pro',
-                    number: '042',
-                    date: '15/11/2026'
-                }
-            ]
+            winners: []
         };
 
-        let db = JSON.parse(localStorage.getItem('rifapro_db') || 'null') || JSON.parse(JSON.stringify(DEFAULT_DATA));
-        let currentFilter = 'all';
-        let currentRaffleId = null;
-        let selectedNumbers = [];
-        let activeOrderForPix = null;
-        let pixTimerInterval = null;
-        let pixOrderUnsubscribe = null;
+        let db = loadDB();
+        let activeRaffleFilter = 'todas', currentRaffleId = null, selectedNumbers = [], activeOrderForPix = null, pixTimerInterval = null, lastDrawnResult = null;
 
-        function saveDB() {
-            localStorage.setItem('rifapro_db', JSON.stringify(db));
+        function loadDB() {
+            try { const s = localStorage.getItem('rifapro_db_v2'); if (s) return JSON.parse(s); } catch(e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+        function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
+        function resetDemoData() { db = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados restaurados!'); }
+        function formatMoney(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); if (id === 'modal-pix' && pixTimerInterval) clearInterval(pixTimerInterval); }
+        function copyText(text, msg) { navigator.clipboard?.writeText(text); showToast(msg || 'Copiado!'); }
+        function showToast(msg, type = 'success') {
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-600';
+            el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold fade-in`;
+            el.textContent = msg;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => el.remove(), 3500);
         }
 
-        function setFirebaseStatus(online, msg) {
-            const el = document.getElementById('firebase-status-badge');
-            if (!el) return;
-            if (online) {
-                el.className = 'text-[11px] font-medium text-emerald-400 flex items-center gap-1';
-                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${msg}`;
-            } else {
-                el.className = 'text-[11px] font-medium text-amber-300 flex items-center gap-1';
-                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> ${msg}`;
-            }
-        }
-
-        // 3. Sincronização com Firestore
-        async function syncFromFirestore() {
-            if (!fbDb) {
-                setFirebaseStatus(false, 'Modo Local');
-                return;
-            }
-            try {
-                const cfgSnap = await fbDb.collection('config').doc('site').get();
-                if (cfgSnap.exists) db.config = { ...db.config, ...cfgSnap.data() };
-
-                const rafSnap = await fbDb.collection('raffles').get();
-                if (!rafSnap.empty) {
-                    db.raffles = rafSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                }
-
-                const ordSnap = await fbDb.collection('orders').get();
-                db.orders = ordSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-                const winSnap = await fbDb.collection('winners').get();
-                if (!winSnap.empty) {
-                    db.winners = winSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                }
-
-                saveDB();
-                applySiteConfig();
-                renderRafflesGrid();
-                renderWinnersGrid();
-                setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
-            } catch (err) {
-                console.warn('Firestore fallback local:', err.message);
-                setFirebaseStatus(false, 'Modo Local (Sem permissão/rede)');
-            }
-        }
-
-        // Utilitários
-        function formatMoney(v) {
-            return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        }
-        function padNumber(num, total) {
-            const digits = Math.max(2, String(total - 1).length);
-            return String(num).padStart(digits, '0');
-        }
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            t.textContent = msg;
-            t.classList.remove('hidden');
-            setTimeout(() => t.classList.add('hidden'), 3200);
-        }
-        function openModal(id) {
-            document.getElementById(id).classList.remove('hidden');
-            lucide.createIcons();
-        }
-        function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
+        function applyBrandColor(hex) {
+            document.documentElement.style.setProperty('--brand-color', hex);
+            document.documentElement.style.setProperty('--brand-color-hover', hex);
+            document.documentElement.style.setProperty('--brand-color-light', hex + '26');
         }
 
         function applySiteConfig() {
             const c = db.config;
-            document.documentElement.style.setProperty('--brand-color', c.brandColor || '#2563eb');
-            document.getElementById('site-logo-text').textContent = c.siteName || 'RifaPro';
-            document.getElementById('footer-site-name').textContent = c.siteName || 'RifaPro';
-            document.getElementById('hero-title').textContent = c.heroTitle || '';
-            document.getElementById('hero-subtitle').textContent = c.heroSubtitle || '';
-            document.getElementById('footer-text').textContent = c.footerText || '';
-            const wa = (c.whatsapp || '').replace(/\D/g, '');
-            document.getElementById('footer-whatsapp-link').href = `https://wa.me/${wa}`;
+            document.title = `${c.siteName} - ${c.siteSlogan}`;
+            ['site-logo-text', 'footer-logo-text', 'footer-copy-name'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = c.siteName; });
+            document.getElementById('site-slogan-text').textContent = c.siteSlogan;
+            document.getElementById('hero-title').textContent = c.heroTitle;
+            document.getElementById('hero-subtitle').textContent = c.heroSubtitle;
+            document.getElementById('hero-bg-image').src = c.heroImage;
+            document.getElementById('footer-legal-text').textContent = c.footerText;
+            document.getElementById('footer-email').textContent = c.email;
+            document.getElementById('footer-instagram').textContent = c.instagram;
+            document.getElementById('footer-instagram').href = `https://instagram.com/${c.instagram.replace('@','')}`;
+            const wa = `https://wa.me/${c.whatsapp.replace(/\D/g,'')}`;
+            document.getElementById('footer-whatsapp').textContent = c.whatsapp;
+            document.getElementById('footer-whatsapp').href = wa;
+            document.getElementById('header-support-link').href = wa;
+            applyBrandColor(c.brandColor);
         }
 
-        // 4. Renderização Pública
-        function filterRaffles(status) {
-            currentFilter = status;
-            ['all', 'ativa', 'finalizada'].forEach(k => {
-                const btn = document.getElementById('filter-' + k);
-                if (k === status) {
-                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition';
-                } else {
-                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
-                }
+        function getRaffleStats(raffleId) {
+            const raffle = db.raffles.find(r => r.id === raffleId);
+            if (!raffle) return { paid: [], reserved: [], soldPercent: 0 };
+            const paid = [], reserved = [];
+            db.orders.filter(o => o.raffleId === raffleId).forEach(o => {
+                if (o.status === 'pago') paid.push(...(o.numbers || []));
+                else if (o.status === 'pendente') reserved.push(...(o.numbers || []));
             });
-            renderRafflesGrid();
+            const unique = new Set([...paid, ...reserved]);
+            return { paid: [...new Set(paid)], reserved: [...new Set(reserved)], soldPercent: Math.min(100, Math.round((unique.size / raffle.totalQuotas) * 100)) };
         }
 
-        function getSoldNumbers(raffleId) {
-            const reserved = new Set();
-            const paid = new Set();
-            db.orders.filter(o => o.raffleId === raffleId && o.status !== 'cancelado').forEach(o => {
-                (o.numbers || []).forEach(n => {
-                    if (o.status === 'pago') paid.add(n);
-                    else reserved.add(n);
-                });
-            });
-            return { reserved, paid };
+        function getAvailableQuotas(raffle) {
+            const stats = getRaffleStats(raffle.id);
+            const blocked = new Set([...stats.paid, ...stats.reserved]);
+            const list = [];
+            for (let i = 1; i <= raffle.totalQuotas; i++) if (!blocked.has(i)) list.push(i);
+            return list;
         }
+
+        function filterRaffles(status) { activeRaffleFilter = status; renderRafflesGrid(); }
 
         function renderRafflesGrid() {
             const grid = document.getElementById('raffles-grid');
-            const list = db.raffles.filter(r => currentFilter === 'all' || r.status === currentFilter);
-            if (!list.length) {
-                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500 text-sm">Nenhuma campanha encontrada.</div>`;
-                return;
-            }
-            grid.innerHTML = list.map(r => {
-                const { reserved, paid } = getSoldNumbers(r.id);
-                const soldCount = reserved.size + paid.size;
-                const pct = Math.min(100, Math.round((soldCount / (r.totalQuotas || 1)) * 100));
-                const isActive = r.status === 'ativa';
+            const list = db.raffles.filter(r => activeRaffleFilter === 'todas' || r.status === activeRaffleFilter);
+            grid.innerHTML = list.length ? list.map(r => {
+                const stats = getRaffleStats(r.id);
+                const modeLabel = (r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade';
                 return `
-                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-                        <div class="relative h-48 bg-slate-200">
-                            <img src="${r.image || 'https://placehold.co/600x400/2563eb/ffffff?text=Rifa'}" onerror="this.src='https://placehold.co/600x400/2563eb/ffffff?text=Rifa'" class="w-full h-full object-cover">
-                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${isActive ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-white'}">
-                                ${isActive ? 'Ativa' : 'Finalizada'}
-                            </span>
-                        </div>
-                        <div class="p-5 flex-1 flex flex-col">
-                            <h3 class="font-extrabold text-slate-900 text-lg leading-snug">${r.title}</h3>
-                            <p class="text-slate-500 text-xs mt-1 line-clamp-2">${r.desc || ''}</p>
-                            <div class="mt-4">
-                                <div class="flex justify-between text-xs font-bold mb-1.5">
-                                    <span class="text-slate-600">${pct}% preenchido</span>
-                                    <span class="text-brand">${formatMoney(r.price)} / cota</span>
-                                </div>
-                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div class="h-full bg-brand rounded-full transition-all" style="width:${pct}%"></div>
-                                </div>
+                <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col group">
+                    <div class="relative aspect-video overflow-hidden bg-slate-100">
+                        <img src="${r.image}" alt="${r.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-slate-900/85 text-white">${modeLabel}</span>
+                        <span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-slate-900/85 text-white font-black text-sm">${formatMoney(r.price)}</span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h3 class="font-extrabold text-lg text-slate-900 line-clamp-2 mb-2">${r.title}</h3>
+                        <p class="text-xs text-slate-500 mb-4">Sorteio previsto: ${r.drawDate}</p>
+                        <div class="mt-auto space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-600">Progresso</span><span class="text-brand">${stats.soldPercent}%</span></div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand rounded-full" style="width:${stats.soldPercent}%"></div></div>
                             </div>
-                            <button onclick="openRaffleDetail('${r.id}')" ${!isActive ? 'disabled' : ''} class="mt-5 w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${isActive ? 'bg-brand text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
-                                <i data-lucide="ticket" class="w-4 h-4"></i>
-                                ${isActive ? 'Participar Agora' : 'Encerrada'}
+                            <button onclick="openRaffleDetail('${r.id}')" ${r.status !== 'ativa' ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${r.status === 'ativa' ? 'bg-brand hover:bg-brand-hover text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                                <i data-lucide="ticket" class="w-4 h-4"></i> ${r.status === 'ativa' ? 'Participar Agora' : r.status}
                             </button>
                         </div>
                     </div>
-                `;
-            }).join('');
+                </article>`;
+            }).join('') : `<div class="col-span-full text-center py-12 text-slate-500 bg-white rounded-2xl border border-slate-200">Nenhuma campanha encontrada.</div>`;
             lucide.createIcons();
         }
 
         function renderWinnersGrid() {
             const grid = document.getElementById('winners-grid');
-            if (!db.winners.length) {
-                grid.innerHTML = `<div class="col-span-full text-center text-slate-500 text-sm">Em breve novos ganhadores aqui!</div>`;
-                return;
-            }
-            grid.innerHTML = db.winners.map(w => `
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="trophy" class="w-6 h-6"></i>
-                    </div>
+            grid.innerHTML = db.winners.length ? db.winners.map(w => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                    <img src="${w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G'}" class="w-16 h-16 rounded-2xl object-cover border-2 border-brand">
                     <div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase mb-1">Cota ${w.number}</span>
                         <h4 class="font-bold text-slate-900">${w.name}</h4>
-                        <p class="text-xs text-slate-600">Prêmio: <strong>${w.prize}</strong></p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Cota #${w.number} • ${w.date}</p>
+                        <p class="text-xs font-semibold text-brand">${w.prize}</p>
                     </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
+                </div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
         }
 
-        // 5. Seleção de Cotas & Checkout
-        function openRaffleDetail(id) {
-            currentRaffleId = id;
+        function openRaffleDetail(raffleId) {
+            currentRaffleId = raffleId;
             selectedNumbers = [];
-            const r = db.raffles.find(x => x.id === id);
-            if (!r) return;
+            const r = db.raffles.find(x => x.id === raffleId);
+            const stats = getRaffleStats(raffleId);
+            const mode = r.selectionMode || 'grid';
+
             document.getElementById('detail-title').textContent = r.title;
-            document.getElementById('detail-price').textContent = `${formatMoney(r.price)} por cota`;
-            renderQuotasGrid();
+            document.getElementById('detail-image').src = r.image;
+            document.getElementById('detail-price').textContent = formatMoney(r.price);
+            document.getElementById('detail-description').textContent = r.description;
+            document.getElementById('detail-draw-date').textContent = `Sorteio: ${r.drawDate}`;
+            document.getElementById('detail-progress-text').textContent = `${stats.soldPercent}%`;
+            document.getElementById('detail-progress-bar').style.width = `${stats.soldPercent}%`;
+            document.getElementById('detail-mode-badge').textContent = mode === 'random' ? 'Modo Aleatório' : 'Escolha na Grade';
+
+            if (mode === 'random') {
+                document.getElementById('random-mode-panel').classList.remove('hidden');
+                document.getElementById('grid-mode-panel').classList.add('hidden');
+                const avail = getAvailableQuotas(r);
+                document.getElementById('random-available-count').textContent = `${avail.length} livres`;
+                setRandomQuotaCount(Math.min(5, avail.length || 1));
+            } else {
+                document.getElementById('random-mode-panel').classList.add('hidden');
+                document.getElementById('grid-mode-panel').classList.remove('hidden');
+                renderQuotasGrid();
+            }
+            updateSelectedSummary();
             openModal('modal-raffle-detail');
         }
 
+        function setRandomQuotaCount(qty) {
+            const r = db.raffles.find(x => x.id === currentRaffleId);
+            const avail = getAvailableQuotas(r);
+            const count = Math.max(0, Math.min(parseInt(qty, 10) || 0, avail.length));
+            document.getElementById('random-qty-input').value = count;
+            const copy = [...avail];
+            selectedNumbers = [];
+            for (let i = 0; i < count; i++) {
+                const idx = Math.floor(Math.random() * copy.length);
+                selectedNumbers.push(copy.splice(idx, 1)[0]);
+            }
+            selectedNumbers.sort((a,b) => a - b);
+            document.getElementById('random-preview-numbers').textContent = selectedNumbers.length
+                ? 'Cotas sorteadas: ' + selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ')
+                : 'Nenhuma cota disponível.';
+            updateSelectedSummary();
+        }
+        function rerollRandomQuotas() { setRandomQuotaCount(document.getElementById('random-qty-input').value); }
+
         function renderQuotasGrid() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
-            if (!r) return;
-            const { reserved, paid } = getSoldNumbers(r.id);
-            const grid = document.getElementById('quotas-grid');
+            const stats = getRaffleStats(currentRaffleId);
             let html = '';
-            for (let i = 0; i < r.totalQuotas; i++) {
-                const isPaid = paid.has(i);
-                const isRes = reserved.has(i);
-                const isSel = selectedNumbers.includes(i);
-                let cls = 'bg-white border-slate-300 text-slate-700 hover:border-blue-500';
-                if (isPaid) cls = 'bg-emerald-500 border-emerald-600 text-white cursor-not-allowed opacity-90';
-                else if (isRes) cls = 'bg-amber-400 border-amber-500 text-amber-950 cursor-not-allowed opacity-90';
-                else if (isSel) cls = 'bg-brand border-blue-700 text-white shadow-sm';
-                html += `<button type="button" onclick="toggleQuota(${i})" ${isPaid || isRes ? 'disabled' : ''} class="quota-btn py-2 rounded-lg border text-xs font-bold ${cls}">${padNumber(i, r.totalQuotas)}</button>`;
+            for (let i = 1; i <= r.totalQuotas; i++) {
+                const blocked = stats.paid.includes(i) || stats.reserved.includes(i);
+                const cls = stats.paid.includes(i) ? 'quota-paid' : stats.reserved.includes(i) ? 'quota-reserved' : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
+                html += `<button type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
             }
-            grid.innerHTML = html;
-            updateCheckoutBar();
+            document.getElementById('quotas-grid').innerHTML = html;
         }
 
         function toggleQuota(num) {
-            const idx = selectedNumbers.indexOf(num);
-            if (idx > -1) selectedNumbers.splice(idx, 1);
-            else selectedNumbers.push(num);
+            selectedNumbers = selectedNumbers.includes(num) ? selectedNumbers.filter(n => n !== num) : [...selectedNumbers, num].sort((a,b) => a - b);
             renderQuotasGrid();
+            updateSelectedSummary();
         }
 
-        function pickRandomQuotas(qty) {
+        function selectRandomQuotas(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId);
-            if (!r) return;
-            const { reserved, paid } = getSoldNumbers(r.id);
-            const available = [];
-            for (let i = 0; i < r.totalQuotas; i++) {
-                if (!reserved.has(i) && !paid.has(i) && !selectedNumbers.includes(i)) {
-                    available.push(i);
-                }
-            }
-            for (let k = 0; k < qty && available.length > 0; k++) {
-                const randIdx = Math.floor(Math.random() * available.length);
-                selectedNumbers.push(available.splice(randIdx, 1)[0]);
-            }
+            const avail = getAvailableQuotas(r).filter(n => !selectedNumbers.includes(n));
+            const take = Math.min(qty, avail.length);
+            for (let i = 0; i < take; i++) selectedNumbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
+            selectedNumbers.sort((a,b) => a - b);
             renderQuotasGrid();
+            updateSelectedSummary();
         }
 
-        function clearSelectedQuotas() {
-            selectedNumbers = [];
-            renderQuotasGrid();
-        }
+        function clearSelectedQuotas() { selectedNumbers = []; renderQuotasGrid(); updateSelectedSummary(); }
 
-        function updateCheckoutBar() {
+        function updateSelectedSummary() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
-            const count = selectedNumbers.length;
-            document.getElementById('selected-count').textContent = count;
-            document.getElementById('selected-total').textContent = formatMoney(count * (r ? r.price : 0));
-            document.getElementById('btn-go-checkout').disabled = count === 0;
+            document.getElementById('selected-count').textContent = selectedNumbers.length;
+            document.getElementById('selected-total-price').textContent = formatMoney(selectedNumbers.length * (r ? r.price : 0));
+            document.getElementById('btn-go-checkout').disabled = selectedNumbers.length === 0;
         }
 
         function openCheckoutModal() {
-            if (!selectedNumbers.length) return;
+            const r = db.raffles.find(x => x.id === currentRaffleId);
+            document.getElementById('checkout-summary-raffle').textContent = r.title;
+            document.getElementById('checkout-summary-numbers').textContent = selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ');
+            document.getElementById('checkout-summary-total').textContent = formatMoney(selectedNumbers.length * r.price);
             closeModal('modal-raffle-detail');
             openModal('modal-checkout');
         }
 
-        // 6. Criação do Pedido + PIX Real Mercado Pago (/api/criar-pix) + Escuta em Tempo Real
         async function createOrderAndShowPix(e) {
             e.preventDefault();
             const r = db.raffles.find(x => x.id === currentRaffleId);
             const btn = document.getElementById('btn-submit-pix');
             btn.disabled = true;
-            btn.textContent = 'Gerando PIX...';
 
-            const orderId = 'PED-' + Math.floor(100000 + Math.random() * 900000);
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
+            const orderId = 'PED-' + Date.now().toString().slice(-6);
             const newOrder = {
-                id: orderId,
-                raffleId: r.id,
+                id: orderId, raffleId: r.id, raffleTitle: r.title,
                 name: document.getElementById('buy-name').value.trim(),
                 phone: document.getElementById('buy-phone').value.trim(),
                 email: document.getElementById('buy-email').value.trim(),
                 cpf: document.getElementById('buy-cpf').value.trim(),
-                numbers: [...selectedNumbers],
-                total: Number((selectedNumbers.length * r.price).toFixed(2)),
-                status: 'pendente',
-                date: dateStr
+                numbers: [...selectedNumbers], total: Number((selectedNumbers.length * r.price).toFixed(2)),
+                status: 'pendente', date: new Date().toLocaleString('pt-BR')
             };
 
-            // Salva localmente e no Firestore
             db.orders.unshift(newOrder);
             saveDB();
-            if (fbDb) {
-                try {
-                    await fbDb.collection('orders').doc(orderId).set({
-                        ...newOrder,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                } catch (err) {
-                    console.warn('Erro ao salvar pedido no Firestore:', err);
-                }
-            }
+            if (fbDb) await fbDb.collection('orders').doc(orderId).set({ ...newOrder, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+
             activeOrderForPix = newOrder;
             renderRafflesGrid();
 
-            // Prepara Modal PIX
             document.getElementById('pix-waiting-state').classList.remove('hidden');
             document.getElementById('pix-paid-state').classList.add('hidden');
             document.getElementById('pix-amount').textContent = formatMoney(newOrder.total);
-            document.getElementById('pix-copy-code').value = 'Gerando código PIX...';
-            document.getElementById('pix-qr-img').classList.add('hidden');
-            document.getElementById('pix-qr-loading').classList.remove('hidden');
-            document.getElementById('pix-qr-loading').textContent = 'Gerando QR Code...';
 
-            const waNumber = (db.config.whatsapp || '').replace(/\D/g, '');
-            const waText = encodeURIComponent(`Olá! Fiz a reserva *${orderId}* na campanha *${r.title}*.\nNúmeros: ${newOrder.numbers.map(n => padNumber(n, r.totalQuotas)).join(', ')}\nValor: ${formatMoney(newOrder.total)}\nSegue meu comprovante PIX:`);
-            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${waNumber}?text=${waText}`;
+            let qrCode = '', qrBase64 = '';
+            try {
+                const res = await fetch('/api/criar-pix', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId, amount: newOrder.total, description: `${r.title} (${newOrder.numbers.length} cotas)`, payer: { name: newOrder.name, email: newOrder.email || 'cliente@rifapro.com.br', cpf: newOrder.cpf } })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erro ao gerar PIX');
+                qrCode = data.qr_code || '';
+                qrBase64 = data.qr_code_base64 || '';
+            } catch (err) {
+                console.error('Erro PIX Mercado Pago:', err);
+                showToast('Erro ao gerar PIX: ' + err.message, 'error');
+                qrCode = 'Verifique MP_ACCESS_TOKEN na Vercel.';
+            }
+
+            const img = document.getElementById('pix-qr-img');
+            const svg = document.getElementById('pix-qr-svg');
+            if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
+            else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
+            document.getElementById('pix-copy-code').value = qrCode;
+
+            const wa = (db.config.whatsapp || '').replace(/\D/g, '');
+            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${orderId} - ${formatMoney(newOrder.total)}`)}`;
 
             closeModal('modal-checkout');
             openModal('modal-pix');
             startPixTimer(15 * 60);
-
+            listenOrderApproval(orderId, r);
             btn.disabled = false;
-            btn.innerHTML = `<i data-lucide="qr-code" class="w-4 h-4"></i> Gerar PIX Mercado Pago`;
-            lucide.createIcons();
+        }
 
-            // Chama a API da Vercel para gerar o PIX REAL do Mercado Pago
-            try {
-                const res = await fetch('/api/criar-pix', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        orderId: newOrder.id,
-                        total: newOrder.total,
-                        email: newOrder.email,
-                        name: newOrder.name,
-                        description: `Pedido ${newOrder.id} - ${r.title}`
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Falha ao gerar PIX');
-
-                if (data.qrCode) {
-                    document.getElementById('pix-copy-code').value = data.qrCode;
+        function listenOrderApproval(orderId, raffle) {
+            if (unsubscribeOrderListener) unsubscribeOrderListener();
+            if (!fbDb) return;
+            unsubscribeOrderListener = fbDb.collection('orders').doc(orderId).onSnapshot(snap => {
+                if (!snap.exists) return;
+                const data = snap.data();
+                if (data.status === 'pago') {
+                    const local = db.orders.find(o => o.id === orderId);
+                    if (local) local.status = 'pago';
+                    saveDB();
+                    if (pixTimerInterval) clearInterval(pixTimerInterval);
+                    document.getElementById('pix-waiting-state').classList.add('hidden');
+                    document.getElementById('pix-paid-state').classList.remove('hidden');
+                    document.getElementById('receipt-order-id').textContent = orderId;
+                    document.getElementById('receipt-raffle').textContent = raffle.title;
+                    document.getElementById('receipt-numbers').textContent = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas)).join(', ');
+                    document.getElementById('receipt-total').textContent = formatMoney(data.total);
+                    renderRafflesGrid();
                 }
-                if (data.qrCodeBase64) {
-                    const img = document.getElementById('pix-qr-img');
-                    img.src = `data:image/png;base64,${data.qrCodeBase64}`;
-                    img.classList.remove('hidden');
-                    document.getElementById('pix-qr-loading').classList.add('hidden');
-                } else {
-                    document.getElementById('pix-qr-loading').textContent = 'QR Code indisponível. Use o Copia e Cola.';
-                }
-            } catch (err) {
-                console.error('Erro PIX Mercado Pago:', err);
-                document.getElementById('pix-qr-loading').textContent = 'Erro ao conectar com Mercado Pago.';
-                document.getElementById('pix-copy-code').value = 'Verifique MP_ACCESS_TOKEN na Vercel.';
-                showToast('Erro ao gerar PIX: ' + err.message);
-            }
-
-            // Escuta confirmação automática em tempo real no Firestore (Webhook atualiza para 'pago')
-            if (pixOrderUnsubscribe) {
-                pixOrderUnsubscribe();
-                pixOrderUnsubscribe = null;
-            }
-            if (fbDb) {
-                pixOrderUnsubscribe = fbDb.collection('orders').doc(orderId).onSnapshot(doc => {
-                    if (doc.exists && doc.data().status === 'pago') {
-                        const localOrd = db.orders.find(o => o.id === orderId);
-                        if (localOrd) localOrd.status = 'pago';
-                        saveDB();
-                        renderRafflesGrid();
-                        document.getElementById('pix-waiting-state').classList.add('hidden');
-                        document.getElementById('pix-paid-state').classList.remove('hidden');
-                        if (pixTimerInterval) clearInterval(pixTimerInterval);
-                        lucide.createIcons();
-                    }
-                });
-            }
+            });
         }
 
         function startPixTimer(seconds) {
             if (pixTimerInterval) clearInterval(pixTimerInterval);
-            let remaining = seconds;
-            const el = document.getElementById('pix-timer');
-            const tick = () => {
-                const m = String(Math.floor(remaining / 60)).padStart(2, '0');
-                const s = String(remaining % 60).padStart(2, '0');
-                el.textContent = `${m}:${s}`;
-                if (remaining <= 0) clearInterval(pixTimerInterval);
-                remaining--;
-            };
-            tick();
-            pixTimerInterval = setInterval(tick, 1000);
+            let rem = seconds;
+            const display = document.getElementById('pix-timer');
+            pixTimerInterval = setInterval(() => {
+                rem--;
+                if (rem <= 0) { clearInterval(pixTimerInterval); display.textContent = '00:00'; return; }
+                display.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+            }, 1000);
         }
 
-        function closePixModal() {
-            if (pixTimerInterval) clearInterval(pixTimerInterval);
-            if (pixOrderUnsubscribe) {
-                pixOrderUnsubscribe();
-                pixOrderUnsubscribe = null;
-            }
-            closeModal('modal-pix');
-        }
-
-        function copyPixCode() {
-            const input = document.getElementById('pix-copy-code');
-            input.select();
-            input.setSelectionRange(0, 99999);
-            document.execCommand('copy');
-            showToast('Código PIX copiado!');
-        }
-
-        // 7. Meus Números
-        function openMyNumbersModal() {
-            document.getElementById('my-numbers-results').innerHTML = '';
-            openModal('modal-my-numbers');
-        }
-
+        function openMyOrdersModal() { document.getElementById('my-orders-results').innerHTML = ''; openModal('modal-my-orders'); }
         function searchMyOrders() {
-            const q = document.getElementById('search-my-numbers').value.trim().toLowerCase();
-            const res = document.getElementById('my-numbers-results');
-            if (!q) {
-                res.innerHTML = `<p class="text-xs text-slate-500">Digite seu telefone, nome ou CPF.</p>`;
-                return;
-            }
-            const found = db.orders.filter(o =>
-                (o.name || '').toLowerCase().includes(q) ||
-                (o.phone || '').toLowerCase().includes(q) ||
-                (o.cpf || '').toLowerCase().includes(q)
-            );
-            if (!found.length) {
-                res.innerHTML = `<p class="text-xs text-slate-500">Nenhum pedido encontrado.</p>`;
-                return;
-            }
-            res.innerHTML = found.map(o => {
-                const r = db.raffles.find(x => x.id === o.raffleId);
-                const badge = o.status === 'pago' ? 'bg-emerald-100 text-emerald-700' : (o.status === 'cancelado' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
-                return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
-                        <div class="flex justify-between font-bold">
-                            <span>${r ? r.title : o.raffleId}</span>
-                            <span class="px-2 py-0.5 rounded-full uppercase text-[10px] ${badge}">${o.status}</span>
-                        </div>
-                        <p class="text-slate-600">Pedido: ${o.id} • ${formatMoney(o.total)}</p>
-                        <p class="font-mono text-slate-800">Cotas: ${(o.numbers || []).map(n => padNumber(n, r ? r.totalQuotas : 100)).join(', ')}</p>
-                    </div>
-                `;
-            }).join('');
+            const raw = document.getElementById('search-order-input').value.trim().toLowerCase();
+            const q = raw.replace(/\D/g, '');
+            const found = db.orders.filter(o => (o.name && o.name.toLowerCase().includes(raw)) || (q && o.phone?.replace(/\D/g,'').includes(q)) || (q && o.cpf?.replace(/\D/g,'').includes(q)));
+            document.getElementById('my-orders-results').innerHTML = found.length ? found.map(o => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm"><div class="flex justify-between font-bold"><span>${o.id}</span><span class="uppercase text-xs">${o.status}</span></div><p class="text-xs font-mono mt-1">${(o.numbers || []).join(', ')}</p></div>`).join('') : `<p class="text-center text-slate-400 text-sm">Nenhum pedido encontrado.</p>`;
         }
 
-        // 8. Autenticação & Navegação Admin
-        function showPublicView() {
-            document.getElementById('admin-app').classList.add('hidden');
-            document.getElementById('public-app').classList.remove('hidden');
-        }
-
-        function switchToPublic() {
-            showPublicView();
-            renderRafflesGrid();
-        }
-
+        // ADMIN CRUD
         function switchToAdmin() {
-            if (fbAuth && fbAuth.currentUser) {
-                document.getElementById('public-app').classList.add('hidden');
-                document.getElementById('admin-app').classList.remove('hidden');
-                refreshAdminUI();
-                lucide.createIcons();
-            } else {
-                document.getElementById('admin-login-error').classList.add('hidden');
-                openModal('modal-admin-login');
-            }
+            if (fbAuth && !currentUser) { openModal('modal-admin-login'); return; }
+            document.getElementById('public-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            showAdminTab('dashboard');
         }
-
         async function handleAdminLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('admin-login-email').value.trim();
-            const pass = document.getElementById('admin-login-password').value;
-            const errEl = document.getElementById('admin-login-error');
-            errEl.classList.add('hidden');
-            try {
-                await fbAuth.signInWithEmailAndPassword(email, pass);
-                closeModal('modal-admin-login');
-                document.getElementById('public-app').classList.add('hidden');
-                document.getElementById('admin-app').classList.remove('hidden');
-                refreshAdminUI();
-                lucide.createIcons();
-            } catch (err) {
-                errEl.textContent = 'E-mail ou senha inválidos.';
-                errEl.classList.remove('hidden');
-            }
+            try { await fbAuth.signInWithEmailAndPassword(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-password').value); closeModal('modal-admin-login'); switchToAdmin(); }
+            catch (err) { const el = document.getElementById('admin-login-error'); el.textContent = 'E-mail ou senha inválidos.'; el.classList.remove('hidden'); }
         }
+        async function logoutAdmin() { try { if (fbAuth) await fbAuth.signOut(); } catch(e){} currentUser = null; switchToPublic(); }
+        function switchToPublic() { document.getElementById('admin-view').classList.add('hidden'); document.getElementById('public-view').classList.remove('hidden'); applySiteConfig(); renderPublicAll(); }
+        function toggleMobileAdminMenu() { document.getElementById('mobile-admin-menu').classList.toggle('hidden'); }
 
-        async function logoutAdmin() {
-            if (fbAuth) await fbAuth.signOut();
-            switchToPublic();
-        }
-
-        function switchAdminTab(tab) {
-            ['dashboard', 'raffles', 'orders', 'draw', 'settings'].forEach(t => {
-                document.getElementById('admin-tab-' + t).classList.toggle('hidden', t !== tab);
-                const btn = document.getElementById('tab-' + t);
-                if (t === tab) {
-                    btn.className = 'admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-brand text-white transition flex items-center gap-1.5';
-                } else {
-                    btn.className = 'admin-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5';
-                }
-            });
-            refreshAdminUI();
+        function showAdminTab(tab) {
+            document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.getElementById('admin-page-title').textContent = tab.toUpperCase();
+            if (tab === 'dashboard') renderAdminDashboard();
+            if (tab === 'raffles') renderAdminRaffles();
+            if (tab === 'orders') renderAdminOrders();
+            if (tab === 'mercadopago') loadMercadoPagoForm();
+            if (tab === 'appearance') loadAppearanceForm();
+            if (tab === 'winners') renderAdminWinners();
+            if (tab === 'draw') loadDrawTab();
             lucide.createIcons();
         }
 
-        function refreshAdminUI() {
-            // KPIs
-            const paidOrders = db.orders.filter(o => o.status === 'pago');
-            const revenue = paidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-            const sold = paidOrders.reduce((s, o) => s + (o.numbers || []).length, 0);
-            const pending = db.orders.filter(o => o.status === 'pendente').length;
-            const active = db.raffles.filter(r => r.status === 'ativa').length;
-            document.getElementById('kpi-revenue').textContent = formatMoney(revenue);
-            document.getElementById('kpi-sold').textContent = sold;
-            document.getElementById('kpi-pending').textContent = pending;
-            document.getElementById('kpi-active').textContent = active;
+        function renderAdminDashboard() {
+            const paid = db.orders.filter(o => o.status === 'pago');
+            document.getElementById('kpi-revenue').textContent = formatMoney(paid.reduce((s, o) => s + (o.total || 0), 0));
+            document.getElementById('kpi-quotas').textContent = paid.reduce((s, o) => s + (o.numbers?.length || 0), 0);
+            document.getElementById('kpi-paid-orders').textContent = paid.length;
+            document.getElementById('kpi-pending-orders').textContent = db.orders.filter(o => o.status === 'pendente').length;
+            document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${r.title}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('');
+        }
 
-            // Lista Rifas
+        function renderAdminRaffles() {
             document.getElementById('admin-raffles-list').innerHTML = db.raffles.map(r => `
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
-                    <div>
-                        <h4 class="font-bold text-slate-900 text-sm">${r.title}</h4>
-                        <p class="text-xs text-slate-500">${formatMoney(r.price)} • ${r.totalQuotas} cotas • ${r.status}</p>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4">
+                    <img src="${r.image}" class="w-28 h-20 rounded-xl object-cover">
+                    <div class="flex-1"><h4 class="font-bold text-slate-900">${r.title}</h4><p class="text-xs text-slate-500">Modo: <strong>${(r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade'}</strong> • ${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div>
+                    <div class="flex gap-2">
+                        <button onclick="openRaffleEditor('${r.id}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button>
+                        <button onclick="deleteRaffle('${r.id}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button>
                     </div>
-                    <div class="flex gap-1.5">
-                        <button onclick="openRaffleModal('${r.id}')" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                        <button onclick="deleteRaffle('${r.id}')" class="p-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                </div>
-            `).join('');
-
-            // Tabela Pedidos
-            document.getElementById('admin-orders-tbody').innerHTML = db.orders.map(o => `
-                <tr>
-                    <td class="p-3.5 text-xs font-mono font-bold">${o.id}</td>
-                    <td class="p-3.5 text-xs"><strong>${o.name}</strong><br><span class="text-slate-500">${o.phone}</span></td>
-                    <td class="p-3.5 text-xs font-mono">${(o.numbers || []).length} cota(s)</td>
-                    <td class="p-3.5 text-xs font-bold">${formatMoney(o.total)}</td>
-                    <td class="p-3.5 text-xs uppercase font-bold ${o.status === 'pago' ? 'text-emerald-600' : (o.status === 'cancelado' ? 'text-red-600' : 'text-amber-600')}">${o.status}</td>
-                    <td class="p-3.5 text-right space-x-1">
-                        ${o.status !== 'pago' ? `<button onclick="updateOrderStatus('${o.id}', 'pago')" class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs font-bold">Aprovar</button>` : ''}
-                        <button onclick="deleteOrder('${o.id}')" class="px-2 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">Excluir</button>
-                    </td>
-                </tr>
-            `).join('');
-
-            // Select Sorteio
-            document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${r.id}">${r.title}</option>`).join('');
-
-            // Form Config
-            const c = db.config;
-            document.getElementById('cfg-site-name').value = c.siteName || '';
-            document.getElementById('cfg-brand-color').value = c.brandColor || '#2563eb';
-            document.getElementById('cfg-hero-title').value = c.heroTitle || '';
-            document.getElementById('cfg-hero-subtitle').value = c.heroSubtitle || '';
-            document.getElementById('cfg-whatsapp').value = c.whatsapp || '';
-            document.getElementById('cfg-pix-key').value = c.pixKey || '';
-            document.getElementById('cfg-pix-name').value = c.pixName || '';
-            document.getElementById('cfg-footer-text').value = c.footerText || '';
-            lucide.createIcons();
+                </div>`).join('');
         }
 
-        function openRaffleModal(id = null) {
-            document.getElementById('raffle-id').value = id || '';
-            if (id) {
-                const r = db.raffles.find(x => x.id === id);
-                document.getElementById('modal-raffle-title').textContent = 'Editar Rifa';
-                document.getElementById('raffle-title').value = r.title;
-                document.getElementById('raffle-desc').value = r.desc || '';
-                document.getElementById('raffle-price').value = r.price;
-                document.getElementById('raffle-total').value = r.totalQuotas;
-                document.getElementById('raffle-date').value = r.date || '';
-                document.getElementById('raffle-status').value = r.status;
-                document.getElementById('raffle-image').value = r.image || '';
-            } else {
-                document.getElementById('modal-raffle-title').textContent = 'Nova Rifa';
-                document.getElementById('raffle-title').value = '';
-                document.getElementById('raffle-desc').value = '';
-                document.getElementById('raffle-price').value = '1.00';
-                document.getElementById('raffle-total').value = '100';
-                document.getElementById('raffle-date').value = '';
-                document.getElementById('raffle-status').value = 'ativa';
-                document.getElementById('raffle-image').value = '';
-            }
+        function openRaffleEditor(id = null) {
+            const r = id ? db.raffles.find(x => x.id === id) : null;
+            document.getElementById('modal-raffle-editor-title').textContent = r ? 'Editar Rifa' : 'Criar Nova Rifa';
+            document.getElementById('edit-raffle-id').value = r?.id || '';
+            document.getElementById('edit-raffle-title').value = r?.title || '';
+            document.getElementById('edit-raffle-price').value = r?.price ?? 1.99;
+            document.getElementById('edit-raffle-total').value = r?.totalQuotas ?? 100;
+            document.getElementById('edit-raffle-selection-mode').value = r?.selectionMode || 'grid';
+            document.getElementById('edit-raffle-status').value = r?.status || 'ativa';
+            document.getElementById('edit-raffle-date').value = r?.drawDate || '20/03/2027';
+            document.getElementById('edit-raffle-image').value = r?.image || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80';
+            document.getElementById('edit-raffle-desc').value = r?.description || '';
             openModal('modal-edit-raffle');
         }
 
-        async function saveRaffle(e) {
+        function saveRaffle(e) {
             e.preventDefault();
-            const existingId = document.getElementById('raffle-id').value;
-            const id = existingId || ('rifa-' + Date.now());
-            const data = {
-                id,
-                title: document.getElementById('raffle-title').value.trim(),
-                desc: document.getElementById('raffle-desc').value.trim(),
-                price: Number(document.getElementById('raffle-price').value),
-                totalQuotas: Number(document.getElementById('raffle-total').value),
-                date: document.getElementById('raffle-date').value.trim(),
-                status: document.getElementById('raffle-status').value,
-                image: document.getElementById('raffle-image').value.trim()
+            const id = document.getElementById('edit-raffle-id').value;
+            const payload = {
+                id: id || 'r' + Date.now(),
+                title: document.getElementById('edit-raffle-title').value.trim(),
+                price: parseFloat(document.getElementById('edit-raffle-price').value),
+                totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10),
+                selectionMode: document.getElementById('edit-raffle-selection-mode').value,
+                status: document.getElementById('edit-raffle-status').value,
+                drawDate: document.getElementById('edit-raffle-date').value.trim(),
+                image: document.getElementById('edit-raffle-image').value.trim(),
+                description: document.getElementById('edit-raffle-desc').value.trim()
             };
-            const idx = db.raffles.findIndex(x => x.id === id);
-            if (idx > -1) db.raffles[idx] = data;
-            else db.raffles.unshift(data);
+            const idx = db.raffles.findIndex(x => x.id === payload.id);
+            if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
             saveDB();
-            if (fbDb) await fbDb.collection('raffles').doc(id).set(data).catch(() => {});
+            if (fbDb) fbDb.collection('raffles').doc(payload.id).set(payload).catch(() => {});
             closeModal('modal-edit-raffle');
-            refreshAdminUI();
+            renderAdminRaffles();
             renderRafflesGrid();
-            showToast('Rifa salva com sucesso!');
+            showToast('Rifa salva!');
         }
 
-        async function deleteRaffle(id) {
-            db.raffles = db.raffles.filter(x => x.id !== id);
-            saveDB();
-            if (fbDb) await fbDb.collection('raffles').doc(id).delete().catch(() => {});
-            refreshAdminUI();
-            renderRafflesGrid();
-            showToast('Rifa excluída.');
+        function deleteRaffle(id) {
+            db.raffles = db.raffles.filter(r => r.id !== id); saveDB();
+            if (fbDb) fbDb.collection('raffles').doc(id).delete().catch(() => {});
+            renderAdminRaffles(); renderRafflesGrid();
         }
 
-        async function updateOrderStatus(id, status) {
-            const o = db.orders.find(x => x.id === id);
-            if (!o) return;
-            o.status = status;
-            saveDB();
-            if (fbDb) await fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
-            refreshAdminUI();
-            renderRafflesGrid();
-            showToast(`Pedido ${id} atualizado para ${status}!`);
+        function renderAdminOrders() {
+            const filter = document.getElementById('admin-order-filter').value;
+            const list = db.orders.filter(o => filter === 'todos' || o.status === filter);
+            document.getElementById('admin-orders-table').innerHTML = list.map(o => `
+                <tr>
+                    <td class="px-4 py-3 font-mono text-xs font-bold">${o.id}</td>
+                    <td class="px-4 py-3">${o.name}</td>
+                    <td class="px-4 py-3 text-xs">${o.raffleTitle || o.raffleId}</td>
+                    <td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td>
+                    <td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td>
+                    <td class="px-4 py-3 text-xs uppercase font-bold">${o.status}</td>
+                    <td class="px-4 py-3 text-right space-x-1">
+                        ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${o.id}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
+                        <button onclick="setOrderStatus('${o.id}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
+                    </td>
+                </tr>`).join('');
         }
 
-        async function deleteOrder(id) {
-            db.orders = db.orders.filter(x => x.id !== id);
-            saveDB();
-            if (fbDb) await fbDb.collection('orders').doc(id).delete().catch(() => {});
-            refreshAdminUI();
-            renderRafflesGrid();
-            showToast('Pedido excluído.');
+        function setOrderStatus(id, status) {
+            const o = db.orders.find(x => x.id === id); if (!o) return;
+            o.status = status; saveDB();
+            if (fbDb) fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
+            renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
         }
 
-        async function saveSiteSettings(e) {
+        function loadMercadoPagoForm() {
+            document.getElementById('mp-auto-webhook').checked = db.mercadoPago.autoWebhook;
+            document.getElementById('mp-mode').value = db.mercadoPago.mode;
+            document.getElementById('mp-public-key').value = db.mercadoPago.publicKey || '';
+            document.getElementById('mp-webhook-url').value = db.mercadoPago.webhookUrl || 'https://rifapro-psi.vercel.app/api/webhook-mp';
+        }
+        function saveMercadoPagoConfig(e) {
             e.preventDefault();
-            db.config = {
-                siteName: document.getElementById('cfg-site-name').value.trim(),
-                brandColor: document.getElementById('cfg-brand-color').value,
-                heroTitle: document.getElementById('cfg-hero-title').value.trim(),
-                heroSubtitle: document.getElementById('cfg-hero-subtitle').value.trim(),
-                whatsapp: document.getElementById('cfg-whatsapp').value.trim(),
-                pixKey: document.getElementById('cfg-pix-key').value.trim(),
-                pixName: document.getElementById('cfg-pix-name').value.trim(),
-                footerText: document.getElementById('cfg-footer-text').value.trim()
-            };
+            db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() };
             saveDB();
-            if (fbDb) await fbDb.collection('config').doc('site').set(db.config).catch(() => {});
-            applySiteConfig();
-            showToast('Configurações salvas!');
+            if (fbDb) fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true }).catch(() => {});
+            showToast('Configurações do Mercado Pago salvas!');
         }
 
-        function runOfficialDraw() {
-            const raffleId = document.getElementById('draw-raffle-select').value;
-            const r = db.raffles.find(x => x.id === raffleId);
-            const entries = [];
-            db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => {
-                (o.numbers || []).forEach(n => entries.push({ num: n, order: o }));
+        function loadAppearanceForm() {
+            const c = db.config;
+            ['cfg-site-name','cfg-site-slogan','cfg-brand-color','cfg-hero-title','cfg-hero-subtitle','cfg-hero-image','cfg-pix-key','cfg-pix-name','cfg-whatsapp','cfg-instagram','cfg-email','cfg-footer-text'].forEach(id => {
+                const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText' };
+                document.getElementById(id).value = c[map[id]] || '';
             });
-            const info = document.getElementById('draw-winner-info');
-            if (!entries.length) {
-                showToast('Não há cotas pagas para esta rifa.');
-                return;
-            }
-            const display = document.getElementById('draw-display');
-            let ticks = 0;
-            const anim = setInterval(() => {
-                const rand = entries[Math.floor(Math.random() * entries.length)];
-                display.textContent = padNumber(rand.num, r.totalQuotas);
-                ticks++;
-                if (ticks > 20) {
-                    clearInterval(anim);
-                    const winner = entries[Math.floor(Math.random() * entries.length)];
-                    const numStr = padNumber(winner.num, r.totalQuotas);
-                    display.textContent = numStr;
-                    const waPhone = (winner.order.phone || '').replace(/\D/g, '');
-                    info.classList.remove('hidden');
-                    info.innerHTML = `
-                        <p class="text-sm font-black text-emerald-800">Ganhador: ${winner.order.name}</p>
-                        <p class="text-xs text-emerald-700 mt-1">Cota sorteada: <strong>${numStr}</strong> • Tel: ${winner.order.phone}</p>
-                        <a href="https://wa.me/55${waPhone}?text=${encodeURIComponent(`Parabéns ${winner.order.name}! Você ganhou a rifa ${r.title} com o número ${numStr}!`)}" target="_blank" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">
-                            Chamar no WhatsApp
-                        </a>
-                    `;
-                }
-            }, 80);
+        }
+        function previewBrandColor(h) { applyBrandColor(h); }
+        function setBrandPreset(h) { document.getElementById('cfg-brand-color').value = h; applyBrandColor(h); }
+        function saveSiteConfig(e) {
+            e.preventDefault();
+            db.config = { siteName: cfg('cfg-site-name'), siteSlogan: cfg('cfg-site-slogan'), brandColor: cfg('cfg-brand-color'), heroTitle: cfg('cfg-hero-title'), heroSubtitle: cfg('cfg-hero-subtitle'), heroImage: cfg('cfg-hero-image'), pixKey: cfg('cfg-pix-key'), pixName: cfg('cfg-pix-name'), whatsapp: cfg('cfg-whatsapp'), instagram: cfg('cfg-instagram'), email: cfg('cfg-email'), footerText: cfg('cfg-footer-text') };
+            saveDB();
+            if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {});
+            applySiteConfig(); showToast('Site atualizado!');
+        }
+        function cfg(id) { return document.getElementById(id).value.trim(); }
+
+        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${w.name}</strong> • ${w.number}</span><button onclick="removeWinner('${w.id}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
+        function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') }; db.winners.unshift(w); saveDB(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(()=>{}); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); }
+        function removeWinner(id) { db.winners = db.winners.filter(w => w.id !== id); saveDB(); if (fbDb) fbDb.collection('winners').doc(id).delete().catch(()=>{}); renderAdminWinners(); renderWinnersGrid(); }
+
+        function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${r.id}">${r.title}</option>`).join(''); }
+        function startOfficialDraw() {
+            const raffleId = document.getElementById('draw-raffle-select').value;
+            const raffle = db.raffles.find(r => r.id === raffleId);
+            const pool = [];
+            db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => (o.numbers || []).forEach(num => pool.push({ num, order: o })));
+            if (!pool.length) return showToast('Nenhuma cota paga para sortear!', 'error');
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            const numStr = padNumber(pick.num, raffle.totalQuotas);
+            document.getElementById('draw-display-number').textContent = numStr;
+            document.getElementById('draw-winner-info').textContent = `${pick.order.name} (${pick.order.phone})`;
+            lastDrawnResult = { name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '' };
+            document.getElementById('btn-save-winner').classList.remove('hidden');
+        }
+        function saveDrawnWinner() { if (!lastDrawnResult) return; const w = { id:'w'+Date.now(), ...lastDrawnResult }; db.winners.unshift(w); saveDB(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(()=>{}); renderWinnersGrid(); showToast('Ganhador salvo!'); }
+
+        function renderPublicAll() { renderRafflesGrid(); renderWinnersGrid(); lucide.createIcons(); }
+
+        async function syncFromFirestore() {
+            if (!fbDb) return;
+            try {
+                const cfgSnap = await fbDb.collection('config').doc('site').get();
+                if (cfgSnap.exists) { const d = cfgSnap.data(); if (d.config) db.config = { ...db.config, ...d.config }; if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago }; }
+                const [rSnap, oSnap, wSnap] = await Promise.all([fbDb.collection('raffles').get(), fbDb.collection('orders').get(), fbDb.collection('winners').get()]);
+                if (!rSnap.empty) db.raffles = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (!oSnap.empty) db.orders = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (!wSnap.empty) db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                saveDB(); applySiteConfig(); renderPublicAll();
+            } catch (e) {}
         }
 
-        // Inicialização
-        window.addEventListener('DOMContentLoaded', () => {
-            applySiteConfig();
-            renderRafflesGrid();
-            renderWinnersGrid();
-            lucide.createIcons();
+        window.onload = function () {
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+            applySiteConfig(); renderPublicAll();
+            if (fbAuth) fbAuth.onAuthStateChanged(u => { currentUser = u; });
             syncFromFirestore();
-        });
+        };
     </script>
 </body>
 </html>
