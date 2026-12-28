@@ -1,17 +1,37 @@
-// Rota Serverless da Vercel: POST /api/criar-pix
-// Valida o pedido no Firestore, recalcula o valor no servidor e gera PIX no Mercado Pago.
-
 import admin from 'firebase-admin';
 
-if (!admin.apps.length) {
-    const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '{}';
-    const serviceAccount = JSON.parse(rawServiceAccount);
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
-    });
-}
+function getFirebaseDb() {
+    if (!admin.apps.length) {
+        const raw =
+            process.env.FIREBASE_SERVICE_ACCOUNT ||
+            process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
-const db = admin.firestore();
+        if (!raw) {
+            throw new Error('Variável FIREBASE_SERVICE_ACCOUNT não encontrada na Vercel.');
+        }
+
+        let serviceAccount;
+        try {
+            serviceAccount = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        } catch {
+            throw new Error('FIREBASE_SERVICE_ACCOUNT não é um JSON válido.');
+        }
+
+        if (typeof serviceAccount.private_key === 'string') {
+            serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+        }
+
+        if (!serviceAccount.project_id) {
+            throw new Error('FIREBASE_SERVICE_ACCOUNT está sem o campo "project_id".');
+        }
+
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount)
+        });
+    }
+
+    return admin.firestore();
+}
 
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -27,6 +47,8 @@ export default async function handler(req, res) {
     }
 
     try {
+        const db = getFirebaseDb();
+
         const accessToken = process.env.MP_ACCESS_TOKEN;
         if (!accessToken) {
             return res.status(500).json({ error: 'MP_ACCESS_TOKEN não configurado na Vercel' });
@@ -69,7 +91,6 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Pedido sem cotas válidas' });
         }
 
-        // Recalcula o valor no servidor (evita manipulação no front-end)
         let total = quotasCount * Number(raffle.price || 0);
         if (features.packageDiscountEnabled) {
             const min = Math.max(2, Number(features.packageDiscountMin || 10));
@@ -79,11 +100,7 @@ export default async function handler(req, res) {
             }
         }
         total = Number(total.toFixed(2));
-        if (!Number.isFinite(total) || total <= 0) {
-            return res.status(400).json({ error: 'Valor calculado inválido para PIX' });
-        }
 
-        // Reutiliza o PIX já gerado para este pedido (idempotência)
         if (order.mpPaymentId && order.pixQrCode) {
             return res.status(200).json({
                 paymentId: order.mpPaymentId,
@@ -102,7 +119,6 @@ export default async function handler(req, res) {
         const host = req.headers['x-forwarded-host'] || req.headers.host;
         const isLocal = !host || host.includes('localhost') || host.startsWith('127.0.0.1');
         const notificationUrl = process.env.MP_WEBHOOK_URL || (isLocal ? undefined : `https://${host}/api/webhook-mp`);
-
         const expirationDate = new Date(expiresAtMs).toISOString();
 
         const payerPayload = {
@@ -162,6 +178,7 @@ export default async function handler(req, res) {
             expiresAt: expirationDate
         });
     } catch (err) {
+        console.error('criar-pix error:', err);
         return res.status(500).json({ error: err.message || 'Erro interno ao criar PIX' });
     }
 }
