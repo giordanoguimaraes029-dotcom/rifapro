@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>RifaPro - Sua Sorte Começa Aqui</title>
+    <link rel="manifest" href="manifest.json">
     <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons via CDN -->
@@ -54,7 +58,12 @@
         .quota-reserved { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; cursor: not-allowed; }
         .quota-paid { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; cursor: not-allowed; text-decoration: line-through; opacity: 0.75; }
         .quota-prize-badge { box-shadow: inset 0 0 0 2px #f59e0b; }
+        .quota-highlight { animation: quotaFlash 0.9s ease-in-out 2; }
 
+        @keyframes quotaFlash {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+            50% { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.55); }
+        }
         @keyframes pulse-ring {
             0% { transform: scale(0.8); opacity: 0.8; }
             100% { transform: scale(1.6); opacity: 0; }
@@ -98,6 +107,7 @@
                         <i data-lucide="search" class="w-4 h-4"></i> Meus Números
                     </button>
                     <a href="#ganhadores" class="hover:text-brand transition">Ganhadores</a>
+                    <button onclick="openTermsModal()" class="hover:text-brand transition">Regulamento</button>
                     <a id="header-support-link" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-brand transition">Suporte</a>
                 </nav>
 
@@ -266,6 +276,7 @@
                             <li><a href="#campanhas" class="hover:text-white transition">Campanhas Ativas</a></li>
                             <li><button onclick="openMyOrdersModal()" class="hover:text-white transition">Meus Números</button></li>
                             <li><a href="#ganhadores" class="hover:text-white transition">Ganhadores</a></li>
+                            <li><button onclick="openTermsModal()" class="hover:text-white transition">Regulamento & Termos</button></li>
                         </ul>
                     </div>
                     <div>
@@ -394,10 +405,22 @@
                     <div id="admin-raffles-list" class="grid grid-cols-1 gap-4"></div>
                 </div>
 
-                <div id="tab-orders" class="admin-tab hidden space-y-6 fade-in">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Aprove pagamentos manualmente, libere reservas ou exclua pedidos.</p></div>
-                        <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
+                <div id="tab-orders" class="admin-tab hidden space-y-5 fade-in">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3>
+                            <p class="text-sm text-slate-500">Filtre, busque compradores, cobre no WhatsApp ou exporte em CSV.</p>
+                        </div>
+                        <button onclick="exportOrdersCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm self-start lg:self-auto">
+                            <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="admin-order-search" oninput="renderAdminOrders()" placeholder="Buscar nome, telefone, CPF ou ID..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+                        <select id="admin-order-raffle-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
+                            <option value="todas">Todas as Campanhas</option>
+                        </select>
+                        <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand">
                             <option value="todos">Todos os Status</option>
                             <option value="pago">Apenas Pagos</option>
                             <option value="pendente">Apenas Pendentes</option>
@@ -551,6 +574,7 @@
                             <div><label class="block text-sm font-semibold text-slate-700 mb-1">E-mail de Suporte</label><input type="email" id="cfg-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                         </div>
                         <div><label class="block text-sm font-semibold text-slate-700 mb-1">Texto do Rodapé</label><textarea id="cfg-footer-text" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
+                        <div><label class="block text-sm font-semibold text-slate-700 mb-1">Regulamento / Termos da Rifa</label><textarea id="cfg-terms-text" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
                         <button type="submit" class="px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shadow-sm transition">Salvar Alterações do Site</button>
                     </form>
                 </div>
@@ -601,9 +625,14 @@
     <!-- =================================================================== -->
     <div id="modal-raffle-detail" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                <h3 id="detail-title" class="font-extrabold text-lg text-slate-900 truncate pr-4">Título da Rifa</h3>
-                <button onclick="closeModal('modal-raffle-detail')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 gap-2">
+                <h3 id="detail-title" class="font-extrabold text-lg text-slate-900 truncate">Título da Rifa</h3>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="shareCurrentRaffle()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition" title="Compartilhar no WhatsApp">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Compartilhar</span>
+                    </button>
+                    <button onclick="closeModal('modal-raffle-detail')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
             </div>
 
             <div class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-6">
@@ -670,13 +699,17 @@
                             <span id="legend-prize" class="hidden items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 ring-2 ring-amber-500"></span> Premiada</span>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <span class="text-xs font-bold text-slate-500 w-full mb-0.5">Escolha aleatória rápida:</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2 py-1">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <input type="number" id="quota-search-input" min="1" placeholder="Buscar nº" onkeydown="if(event.key==='Enter'){event.preventDefault();findQuotaInGrid();}" class="w-20 text-xs font-bold focus:outline-none">
+                            <button type="button" onclick="findQuotaInGrid()" class="text-[11px] font-bold text-brand hover:underline">Ir</button>
+                        </div>
                         <button onclick="selectRandomQuotas(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">🎲 +1</button>
                         <button onclick="selectRandomQuotas(5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+5</button>
                         <button onclick="selectRandomQuotas(10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+10</button>
                         <button onclick="selectRandomQuotas(25)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+25</button>
-                        <button onclick="clearSelectedQuotas()" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs ml-auto">Limpar seleção</button>
+                        <button onclick="clearSelectedQuotas()" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs ml-auto">Limpar</button>
                     </div>
                     <div id="quotas-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 max-h-64 overflow-y-auto p-1"></div>
                 </div>
@@ -777,10 +810,43 @@
             </div>
             <div class="p-6 space-y-4 overflow-y-auto flex-1">
                 <div class="flex gap-2">
-                    <input type="text" id="search-order-input" placeholder="Nome, telefone ou CPF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    <input type="text" id="search-order-input" onkeydown="if(event.key==='Enter')searchMyOrders()" placeholder="Nome, telefone ou CPF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                     <button onclick="searchMyOrders()" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shrink-0">Buscar</button>
                 </div>
                 <div id="my-orders-results" class="space-y-3 pt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REGULAMENTO / TERMOS -->
+    <div id="modal-terms" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="file-text" class="w-5 h-5 text-brand"></i> Regulamento & Termos</h3>
+                <button onclick="closeModal('modal-terms')" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto text-sm text-slate-600 leading-relaxed whitespace-pre-line" id="terms-modal-content"></div>
+            <div class="px-6 py-3 border-t border-slate-100 flex justify-end shrink-0">
+                <button onclick="closeModal('modal-terms')" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">Entendi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO REUTILIZÁVEL -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4 fade-in">
+            <div class="flex items-start gap-3">
+                <div id="confirm-icon-wrap" class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 id="confirm-title" class="font-extrabold text-slate-900 text-base">Confirmar ação</h4>
+                    <p id="confirm-message" class="text-sm text-slate-600 mt-1">Tem certeza que deseja continuar?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancelar</button>
+                <button type="button" id="confirm-ok-btn" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">Confirmar</button>
             </div>
         </div>
     </div>
@@ -886,6 +952,8 @@
             }
         }
 
+        const DEFAULT_TERMS = `1. Participação: Ao reservar suas cotas, o participante tem 15 minutos para concluir o pagamento via PIX. Após esse prazo, os números não pagos podem ser liberados automaticamente.\n\n2. Confirmação: Os pedidos pagos via PIX são confirmados automaticamente pelo Mercado Pago. Guarde seu código do pedido para consulta em "Meus Números".\n\n3. Sorteio: O sorteio ocorre na data informada na campanha (ou assim que todas as cotas forem vendidas), considerando exclusivamente cotas PAGAS.\n\n4. Entrega do prêmio: O ganhador será contatado pelo WhatsApp cadastrado e receberá o prêmio em até 5 dias úteis após a confirmação dos dados.`;
+
         const DEFAULT_DATA = {
             config: {
                 siteName: "RifaPro", siteSlogan: "Prêmios Incríveis", brandColor: "#2563eb",
@@ -895,6 +963,7 @@
                 pixKey: "suporte@rifapro.com.br", pixName: "RIFAPRO OFICIAL",
                 whatsapp: "5564999999999", instagram: "@rifapro.oficial", email: "suporte@rifapro.com.br",
                 footerText: "Plataforma de sorteios e promoções comerciais com resultados transparentes e auditoria em tempo real.",
+                termsText: DEFAULT_TERMS,
                 features: {
                     federalLotteryEnabled: false,
                     federalLotteryText: "Sorteios pela Loteria Federal",
@@ -918,6 +987,7 @@
 
         let db = loadDB();
         let activeRaffleFilter = 'todas', currentRaffleId = null, selectedNumbers = [], activeOrderForPix = null, pixTimerInterval = null, lastDrawnResult = null;
+        let lastMyOrdersPool = [];
 
         function loadDB() {
             try {
@@ -936,7 +1006,58 @@
             return JSON.parse(JSON.stringify(DEFAULT_DATA));
         }
         function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
-        function resetDemoData() { db = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados locais restaurados!'); }
+
+        function abrirConfirmacao({ title = 'Confirmar ação', message = 'Tem certeza que deseja continuar?', confirmText = 'Confirmar', destructive = true } = {}) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('modal-confirm');
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+                const iconWrap = document.getElementById('confirm-icon-wrap');
+
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                okBtn.textContent = confirmText;
+                okBtn.className = destructive
+                    ? 'px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm'
+                    : 'px-5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm';
+                iconWrap.className = destructive
+                    ? 'w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0'
+                    : 'w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0';
+
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    modal.removeEventListener('click', onBackdrop);
+                    document.removeEventListener('keydown', onEsc);
+                    resolve(result);
+                };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+                const onBackdrop = (ev) => { if (ev.target === modal) cleanup(false); };
+                const onEsc = (ev) => { if (ev.key === 'Escape') cleanup(false); };
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+                modal.addEventListener('click', onBackdrop);
+                document.addEventListener('keydown', onEsc);
+            });
+        }
+
+        async function resetDemoData() {
+            const ok = await abrirConfirmacao({
+                title: 'Restaurar dados de demonstração?',
+                message: 'Isso substituirá os dados salvos localmente neste navegador.',
+                confirmText: 'Restaurar'
+            });
+            if (!ok) return;
+            db = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados locais restaurados!');
+        }
+
         function formatMoney(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
         function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
@@ -949,6 +1070,23 @@
             el.textContent = msg;
             document.getElementById('toast-container').appendChild(el);
             setTimeout(() => el.remove(), 3500);
+        }
+
+        function openTermsModal() {
+            document.getElementById('terms-modal-content').textContent = db.config.termsText || DEFAULT_TERMS;
+            openModal('modal-terms');
+        }
+
+        function shareCurrentRaffle() {
+            const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
+            const url = window.location.href.split('#')[0] + '#campanhas';
+            const text = `Participe da campanha "${r.title}" por apenas ${formatMoney(r.price)} a cota! Acesse: ${url}`;
+            if (navigator.share) {
+                navigator.share({ title: r.title, text, url }).catch(() => {});
+            } else {
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+            }
         }
 
         function maskPhone(input) {
@@ -1156,6 +1294,9 @@
             if (f.prizeQuotasEnabled) { legendPrize.classList.remove('hidden'); legendPrize.classList.add('flex'); }
             else { legendPrize.classList.add('hidden'); legendPrize.classList.remove('flex'); }
 
+            const searchInp = document.getElementById('quota-search-input');
+            if (searchInp) searchInp.value = '';
+
             if (mode === 'random') {
                 document.getElementById('random-mode-panel').classList.remove('hidden');
                 document.getElementById('grid-mode-panel').classList.add('hidden');
@@ -1169,6 +1310,24 @@
             }
             updateSelectedSummary();
             openModal('modal-raffle-detail');
+        }
+
+        function findQuotaInGrid() {
+            const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
+            const num = parseInt(document.getElementById('quota-search-input').value, 10);
+            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) {
+                return showToast(`Digite um número entre 1 e ${r.totalQuotas}.`, 'error');
+            }
+            const btn = document.getElementById(`quota-btn-${num}`);
+            if (!btn) return;
+            btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            btn.classList.add('quota-highlight');
+            setTimeout(() => btn.classList.remove('quota-highlight'), 1800);
+            const stats = getRaffleStats(currentRaffleId);
+            if (stats.paid.includes(num)) showToast(`O número ${padNumber(num, r.totalQuotas)} já está pago.`, 'info');
+            else if (stats.reserved.includes(num)) showToast(`O número ${padNumber(num, r.totalQuotas)} está reservado.`, 'info');
+            else if (!selectedNumbers.includes(num)) toggleQuota(num);
         }
 
         function setRandomQuotaCount(qty) {
@@ -1202,7 +1361,7 @@
                 const blocked = stats.paid.includes(i) || stats.reserved.includes(i);
                 const cls = stats.paid.includes(i) ? 'quota-paid' : stats.reserved.includes(i) ? 'quota-reserved' : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
                 const prizeCls = prizeSet.has(i) ? 'quota-prize-badge' : '';
-                html += `<button type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls} ${prizeCls}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
+                html += `<button id="quota-btn-${i}" type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls} ${prizeCls}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
             }
             document.getElementById('quotas-grid').innerHTML = html;
         }
@@ -1252,6 +1411,70 @@
             document.getElementById('checkout-summary-total').textContent = formatMoney(total) + (disc.active ? ` (${disc.pct}% desc.)` : '');
             closeModal('modal-raffle-detail');
             openModal('modal-checkout');
+        }
+
+        async function openPixForOrder(order) {
+            const r = db.raffles.find(x => x.id === order.raffleId) || { id: order.raffleId, title: order.raffleTitle || 'Campanha', totalQuotas: 100 };
+            activeOrderForPix = order;
+            document.getElementById('pix-waiting-state').classList.remove('hidden');
+            document.getElementById('pix-paid-state').classList.add('hidden');
+            document.getElementById('pix-amount').textContent = formatMoney(order.total);
+
+            let qrCode = order.pixQrCode || '';
+            let qrBase64 = order.pixQrBase64 || '';
+
+            if (!qrCode && !qrBase64) {
+                try {
+                    const res = await fetch('/api/criar-pix', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            orderId: order.id,
+                            total: order.total,
+                            amount: order.total,
+                            description: `${r.title} (${(order.numbers || []).length} cotas)`,
+                            payer: {
+                                name: order.name,
+                                email: order.email || 'cliente@rifapro.com.br',
+                                cpf: (order.cpf || '').replace(/\D/g, '')
+                            }
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || data.message || 'Erro ao gerar PIX');
+                    const poi = data.point_of_interaction?.transaction_data || data.pix || {};
+                    qrCode = data.qr_code || data.qrCode || data.pix_copia_e_cola || data.copia_e_cola || poi.qr_code || poi.qrCode || '';
+                    qrBase64 = data.qr_code_base64 || data.qrCodeBase64 || data.qr_base64 || poi.qr_code_base64 || poi.qrCodeBase64 || '';
+                    if (!qrCode && !qrBase64) throw new Error('API não retornou QR Code PIX');
+                } catch (err) {
+                    console.error('Erro PIX Mercado Pago:', err);
+                    showToast('Erro ao gerar PIX: ' + err.message, 'error');
+                    qrCode = db.config.pixKey || 'Verifique MP_ACCESS_TOKEN na Vercel.';
+                }
+            }
+
+            const img = document.getElementById('pix-qr-img');
+            const svg = document.getElementById('pix-qr-svg');
+            if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
+            else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
+            document.getElementById('pix-copy-code').value = qrCode;
+
+            const wa = (db.config.whatsapp || '').replace(/\D/g, '');
+            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${order.id} - ${formatMoney(order.total)}`)}`;
+
+            closeModal('modal-my-orders');
+            closeModal('modal-checkout');
+            openModal('modal-pix');
+            const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : 900;
+            startPixTimer(order.id, remainingSec);
+            listenOrderApproval(order.id, r);
+        }
+
+        async function payPendingOrderNow(orderId) {
+            const order = lastMyOrdersPool.find(o => o.id === orderId) || db.orders.find(o => o.id === orderId);
+            if (!order) return showToast('Pedido não encontrado.', 'error');
+            if (order.status !== 'pendente') return showToast('Este pedido não está mais pendente.', 'info');
+            await openPixForOrder(order);
         }
 
         async function createOrderAndShowPix(e) {
@@ -1306,55 +1529,9 @@
 
             db.orders.unshift(newOrder);
             saveDB();
-            activeOrderForPix = newOrder;
             renderRafflesGrid();
 
-            document.getElementById('pix-waiting-state').classList.remove('hidden');
-            document.getElementById('pix-paid-state').classList.add('hidden');
-            document.getElementById('pix-amount').textContent = formatMoney(newOrder.total);
-
-            let qrCode = '', qrBase64 = '';
-            try {
-                const res = await fetch('/api/criar-pix', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        orderId,
-                        total: newOrder.total,
-                        amount: newOrder.total,
-                        description: `${r.title} (${newOrder.numbers.length} cotas)`,
-                        payer: {
-                            name: newOrder.name,
-                            email: newOrder.email || 'cliente@rifapro.com.br',
-                            cpf: newOrder.cpf.replace(/\D/g, '')
-                        }
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || data.message || 'Erro ao gerar PIX');
-                const poi = data.point_of_interaction?.transaction_data || data.pix || {};
-                qrCode = data.qr_code || data.qrCode || data.pix_copia_e_cola || data.copia_e_cola || poi.qr_code || poi.qrCode || '';
-                qrBase64 = data.qr_code_base64 || data.qrCodeBase64 || data.qr_base64 || poi.qr_code_base64 || poi.qrCodeBase64 || '';
-                if (!qrCode && !qrBase64) throw new Error('API não retornou QR Code PIX');
-            } catch (err) {
-                console.error('Erro PIX Mercado Pago:', err);
-                showToast('Erro ao gerar PIX: ' + err.message, 'error');
-                qrCode = db.config.pixKey || 'Verifique MP_ACCESS_TOKEN na Vercel.';
-            }
-
-            const img = document.getElementById('pix-qr-img');
-            const svg = document.getElementById('pix-qr-svg');
-            if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
-            else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
-            document.getElementById('pix-copy-code').value = qrCode;
-
-            const wa = (db.config.whatsapp || '').replace(/\D/g, '');
-            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${orderId} - ${formatMoney(newOrder.total)}`)}`;
-
-            closeModal('modal-checkout');
-            openModal('modal-pix');
-            startPixTimer(orderId, Math.max(1, Math.floor((expiresAt - Date.now()) / 1000)));
-            listenOrderApproval(orderId, r);
+            await openPixForOrder(newOrder);
             btn.disabled = false;
             label.textContent = 'Gerar PIX Mercado Pago';
         }
@@ -1443,9 +1620,26 @@
                 (q && o.phone?.replace(/\D/g,'').includes(q)) ||
                 (q && o.cpf?.replace(/\D/g,'').includes(q))
             );
+            lastMyOrdersPool = found;
             document.getElementById('my-orders-results').innerHTML = found.length
-                ? found.map(o => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm"><div class="flex justify-between font-bold"><span>${escapeHtml(o.id)} • ${escapeHtml(o.raffleTitle || '')}</span><span class="uppercase text-xs">${escapeHtml(o.status)}</span></div><p class="text-xs font-mono mt-1">${escapeHtml((o.numbers || []).join(', '))}</p></div>`).join('')
+                ? found.map(o => {
+                    const badgeCls = o.status === 'pago' ? 'bg-emerald-100 text-emerald-700' : o.status === 'pendente' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600';
+                    const payBtn = o.status === 'pendente'
+                        ? `<button type="button" onclick="payPendingOrderNow('${escapeHtml(o.id)}')" class="mt-2.5 w-full py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Pagar agora</button>`
+                        : '';
+                    return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm">
+                        <div class="flex justify-between items-center gap-2 font-bold">
+                            <span class="truncate">${escapeHtml(o.id)} • ${escapeHtml(o.raffleTitle || '')}</span>
+                            <span class="uppercase text-[10px] px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(o.status)}</span>
+                        </div>
+                        <p class="text-xs font-mono mt-1.5 text-slate-700 break-words">Cotas: ${escapeHtml((o.numbers || []).join(', '))}</p>
+                        <p class="text-xs font-bold text-slate-900 mt-1">Total: ${formatMoney(o.total)}</p>
+                        ${payBtn}
+                    </div>`;
+                }).join('')
                 : `<p class="text-center text-slate-400 text-sm">Nenhum pedido encontrado.</p>`;
+            lucide.createIcons();
         }
 
         // ADMIN CRUD
@@ -1477,7 +1671,7 @@
             document.getElementById('admin-page-title').textContent = tab.toUpperCase();
             if (tab === 'dashboard') renderAdminDashboard();
             if (tab === 'raffles') renderAdminRaffles();
-            if (tab === 'orders') renderAdminOrders();
+            if (tab === 'orders') { populateAdminOrderRaffleFilter(); renderAdminOrders(); }
             if (tab === 'mercadopago') loadMercadoPagoForm();
             if (tab === 'appearance') loadAppearanceForm();
             if (tab === 'winners') renderAdminWinners();
@@ -1554,8 +1748,15 @@
             }
         }
 
-        function deleteRaffle(id) {
-            db.raffles = db.raffles.filter(r => r.id !== id); saveDB();
+        async function deleteRaffle(id) {
+            const r = db.raffles.find(x => x.id === id);
+            const ok = await abrirConfirmacao({
+                title: 'Excluir campanha?',
+                message: `Tem certeza que deseja excluir "${r ? r.title : id}"? Essa ação não pode ser desfeita.`,
+                confirmText: 'Excluir'
+            });
+            if (!ok) return;
+            db.raffles = db.raffles.filter(x => x.id !== id); saveDB();
             renderAdminRaffles(); renderRafflesGrid();
             if (fbDb) {
                 fbDb.collection('raffles').doc(id).delete()
@@ -1564,30 +1765,90 @@
             }
         }
 
-        function renderAdminOrders() {
-            const filter = document.getElementById('admin-order-filter').value;
-            const list = [...db.orders]
+        function populateAdminOrderRaffleFilter() {
+            const sel = document.getElementById('admin-order-raffle-filter');
+            if (!sel) return;
+            const current = sel.value || 'todas';
+            sel.innerHTML = `<option value="todas">Todas as Campanhas</option>` +
+                db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('');
+            sel.value = current;
+        }
+
+        function getFilteredAdminOrders() {
+            const statusFilter = document.getElementById('admin-order-filter').value;
+            const raffleFilter = document.getElementById('admin-order-raffle-filter').value;
+            const qRaw = (document.getElementById('admin-order-search').value || '').trim().toLowerCase();
+            const qNum = qRaw.replace(/\D/g, '');
+            return [...db.orders]
                 .sort((a,b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
-                .filter(o => filter === 'todos' || o.status === filter);
-            document.getElementById('admin-orders-table').innerHTML = list.map(o => `
+                .filter(o => statusFilter === 'todos' || o.status === statusFilter)
+                .filter(o => raffleFilter === 'todas' || o.raffleId === raffleFilter)
+                .filter(o => !qRaw ||
+                    (o.id && o.id.toLowerCase().includes(qRaw)) ||
+                    (o.name && o.name.toLowerCase().includes(qRaw)) ||
+                    (qNum && o.phone?.replace(/\D/g,'').includes(qNum)) ||
+                    (qNum && o.cpf?.replace(/\D/g,'').includes(qNum))
+                );
+        }
+
+        function renderAdminOrders() {
+            const list = getFilteredAdminOrders();
+            document.getElementById('admin-orders-table').innerHTML = list.length ? list.map(o => {
+                const phoneClean = (o.phone || '').replace(/\D/g, '');
+                const waPhone = phoneClean.length <= 11 ? '55' + phoneClean : phoneClean;
+                const waMsg = encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}". Caso precise de ajuda para concluir o PIX, estou à disposição!`);
+                const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold" title="Chamar no WhatsApp">WhatsApp</a>` : '';
+                return `
                 <tr>
                     <td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td>
-                    <td class="px-4 py-3">${escapeHtml(o.name)}</td>
+                    <td class="px-4 py-3">${escapeHtml(o.name)}<div class="text-[11px] text-slate-400">${escapeHtml(o.phone || '')}</div></td>
                     <td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td>
                     <td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td>
                     <td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td>
                     <td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td>
                     <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                        ${waBtn}
                         ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
                         <button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
                         <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button>
                     </td>
-                </tr>`).join('');
+                </tr>`;
+            }).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum pedido encontrado com esses filtros.</td></tr>`;
+        }
+
+        function exportOrdersCSV() {
+            const list = getFilteredAdminOrders();
+            if (!list.length) return showToast('Nenhum pedido para exportar.', 'info');
+            const headers = ['ID', 'Data', 'Cliente', 'Telefone', 'CPF', 'Email', 'Campanha', 'Qtd Cotas', 'Numeros', 'Valor', 'Status'];
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const rows = list.map(o => [
+                o.id, o.date || '', o.name || '', o.phone || '', o.cpf || '', o.email || '',
+                o.raffleTitle || o.raffleId || '', (o.numbers || []).length,
+                (o.numbers || []).join(' '), Number(o.total || 0).toFixed(2), o.status || ''
+            ].map(esc).join(';'));
+            const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pedidos-rifapro-${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV exportado com sucesso!');
         }
 
         async function setOrderStatus(id, status) {
             const o = db.orders.find(x => x.id === id);
             if (!o) return;
+            if (status === 'cancelado') {
+                const ok = await abrirConfirmacao({
+                    title: 'Liberar cotas deste pedido?',
+                    message: `O pedido ${id} (${o.name}) será cancelado e os números voltarão a ficar disponíveis.`,
+                    confirmText: 'Liberar cotas',
+                    destructive: false
+                });
+                if (!ok) return;
+            }
             o.status = status;
             saveDB();
             if (fbDb) {
@@ -1614,6 +1875,12 @@
 
         async function deleteOrder(id) {
             const o = db.orders.find(x => x.id === id);
+            const ok = await abrirConfirmacao({
+                title: 'Excluir pedido?',
+                message: `Tem certeza que deseja excluir permanentemente o pedido ${id}? As cotas serão liberadas.`,
+                confirmText: 'Excluir'
+            });
+            if (!ok) return;
             db.orders = db.orders.filter(x => x.id !== id);
             saveDB();
             if (fbDb) {
@@ -1660,8 +1927,8 @@
         function loadAppearanceForm() {
             const c = db.config;
             const f = c.features || {};
-            ['cfg-site-name','cfg-site-slogan','cfg-brand-color','cfg-hero-title','cfg-hero-subtitle','cfg-hero-image','cfg-pix-key','cfg-pix-name','cfg-whatsapp','cfg-instagram','cfg-email','cfg-footer-text'].forEach(id => {
-                const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText' };
+            ['cfg-site-name','cfg-site-slogan','cfg-brand-color','cfg-hero-title','cfg-hero-subtitle','cfg-hero-image','cfg-pix-key','cfg-pix-name','cfg-whatsapp','cfg-instagram','cfg-email','cfg-footer-text','cfg-terms-text'].forEach(id => {
+                const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText','cfg-terms-text':'termsText' };
                 document.getElementById(id).value = c[map[id]] || '';
             });
             document.getElementById('feat-federal-lottery-enabled').checked = !!f.federalLotteryEnabled;
@@ -1687,6 +1954,7 @@
                 heroTitle: cfg('cfg-hero-title'), heroSubtitle: cfg('cfg-hero-subtitle'), heroImage: cfg('cfg-hero-image'),
                 pixKey: cfg('cfg-pix-key'), pixName: cfg('cfg-pix-name'), whatsapp: cfg('cfg-whatsapp'),
                 instagram: cfg('cfg-instagram'), email: cfg('cfg-email'), footerText: cfg('cfg-footer-text'),
+                termsText: document.getElementById('cfg-terms-text').value.trim() || DEFAULT_TERMS,
                 features: {
                     federalLotteryEnabled: document.getElementById('feat-federal-lottery-enabled').checked,
                     federalLotteryText: document.getElementById('feat-federal-lottery-text').value.trim() || 'Sorteios pela Loteria Federal',
@@ -1722,7 +1990,9 @@
                     .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
             }
         }
-        function removeWinner(id) {
+        async function removeWinner(id) {
+            const ok = await abrirConfirmacao({ title: 'Remover ganhador?', message: 'Deseja remover este ganhador da página pública?', confirmText: 'Remover' });
+            if (!ok) return;
             db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid();
             if (fbDb) {
                 fbDb.collection('winners').doc(id).delete()
@@ -1743,6 +2013,12 @@
             document.getElementById('draw-display-number').textContent = numStr;
             document.getElementById('draw-winner-info').textContent = `${pick.order.name} (${pick.order.phone})`;
             lastDrawnResult = { name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '' };
+            const phone = (pick.order.phone || '').replace(/\D/g, '');
+            const waBtn = document.getElementById('btn-whatsapp-winner');
+            if (phone) {
+                waBtn.href = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(`Parabéns ${pick.order.name}! Você ganhou "${raffle.title}" com o número ${numStr}!`)}`;
+                waBtn.classList.remove('hidden');
+            }
             document.getElementById('btn-save-winner').classList.remove('hidden');
         }
         function saveDrawnWinner() {
