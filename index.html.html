@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RifaPro - Sua Sorte Começa Aqui</title>
+    <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons via CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Firebase SDKs (compat) via CDN -->
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -70,11 +74,13 @@
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
     <div id="toast-container"></div>
 
-    <!-- PUBLIC VIEW -->
+    <!-- =================================================================== -->
+    <!-- PUBLIC VIEW (FRONTEND DO CLIENTE)                                   -->
+    <!-- =================================================================== -->
     <div id="public-view" class="flex flex-col min-h-screen">
         <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                <a href="#" onclick="showPublicSection('home')" class="flex items-center gap-2.5 group">
+                <a href="#inicio" class="flex items-center gap-2.5 group">
                     <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
                         <i data-lucide="ticket" class="w-6 h-6"></i>
                     </div>
@@ -252,7 +258,9 @@
         </footer>
     </div>
 
-    <!-- ADMIN VIEW -->
+    <!-- =================================================================== -->
+    <!-- PAINEL ADMINISTRATIVO COMPLETO                                      -->
+    <!-- =================================================================== -->
     <div id="admin-view" class="hidden min-h-screen bg-slate-100 flex">
         <aside class="w-64 bg-slate-900 text-slate-300 hidden lg:flex flex-col shrink-0">
             <div class="h-16 px-6 flex items-center gap-2.5 border-b border-slate-800">
@@ -496,7 +504,9 @@
         </div>
     </div>
 
-    <!-- MODAIS -->
+    <!-- =================================================================== -->
+    <!-- MODAIS                                                              -->
+    <!-- =================================================================== -->
     <div id="modal-raffle-detail" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
@@ -753,6 +763,18 @@
             if (typeof firebase.analytics === 'function') firebase.analytics();
         } catch (err) { console.warn('Firebase init:', err); }
 
+        function setFirebaseStatus(connected, text) {
+            const badge = document.getElementById('firebase-status-badge');
+            if (!badge) return;
+            if (connected) {
+                badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${text || 'Conectado ao Firestore: databaserifas'}`;
+            } else {
+                badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ${text || 'Modo Local (Firestore offline)'}`;
+            }
+        }
+
         const DEFAULT_DATA = {
             config: {
                 siteName: "RifaPro", siteSlogan: "Prêmios Incríveis", brandColor: "#2563eb",
@@ -999,10 +1021,35 @@
                 status: 'pendente', date: new Date().toLocaleString('pt-BR')
             };
 
+            // Gravação atômica no Firestore com trava de cotas (raffles/{id}/cotas/{num})
+            if (fbDb) {
+                try {
+                    await fbDb.runTransaction(async (tx) => {
+                        const orderRef = fbDb.collection('orders').doc(orderId);
+                        const lockRefs = newOrder.numbers.map(num =>
+                            fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num))
+                        );
+                        for (const ref of lockRefs) {
+                            const snap = await tx.get(ref);
+                            if (snap.exists) {
+                                throw new Error(`A cota ${ref.id} acabou de ser reservada por outra pessoa. Tente novamente!`);
+                            }
+                        }
+                        tx.set(orderRef, { ...newOrder, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        for (const ref of lockRefs) {
+                            tx.set(ref, { orderId, status: 'pendente', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        }
+                    });
+                } catch (err) {
+                    console.error('Erro na transação Firestore:', err);
+                    showToast(err.message || 'Erro ao reservar cotas no Firestore.', 'error');
+                    btn.disabled = false;
+                    return;
+                }
+            }
+
             db.orders.unshift(newOrder);
             saveDB();
-            if (fbDb) await fbDb.collection('orders').doc(orderId).set({ ...newOrder, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
-
             activeOrderForPix = newOrder;
             renderRafflesGrid();
 
@@ -1092,8 +1139,15 @@
         }
         async function handleAdminLogin(e) {
             e.preventDefault();
-            try { await fbAuth.signInWithEmailAndPassword(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-password').value); closeModal('modal-admin-login'); switchToAdmin(); }
-            catch (err) { const el = document.getElementById('admin-login-error'); el.textContent = 'E-mail ou senha inválidos.'; el.classList.remove('hidden'); }
+            try {
+                await fbAuth.signInWithEmailAndPassword(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-password').value);
+                closeModal('modal-admin-login');
+                switchToAdmin();
+            } catch (err) {
+                const el = document.getElementById('admin-login-error');
+                el.textContent = 'E-mail ou senha inválidos.';
+                el.classList.remove('hidden');
+            }
         }
         async function logoutAdmin() { try { if (fbAuth) await fbAuth.signOut(); } catch(e){} currentUser = null; switchToPublic(); }
         function switchToPublic() { document.getElementById('admin-view').classList.add('hidden'); document.getElementById('public-view').classList.remove('hidden'); applySiteConfig(); renderPublicAll(); }
@@ -1197,11 +1251,25 @@
                 </tr>`).join('');
         }
 
-        function setOrderStatus(id, status) {
-            const o = db.orders.find(x => x.id === id); if (!o) return;
-            o.status = status; saveDB();
-            if (fbDb) fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
-            renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
+        async function setOrderStatus(id, status) {
+            const o = db.orders.find(x => x.id === id);
+            if (!o) return;
+            o.status = status;
+            saveDB();
+            if (fbDb) {
+                await fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
+                const batch = fbDb.batch();
+                (o.numbers || []).forEach(num => {
+                    const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
+                    if (status === 'cancelado') batch.delete(ref);
+                    else batch.set(ref, { orderId: id, status }, { merge: true });
+                });
+                await batch.commit().catch(() => {});
+            }
+            renderAdminOrders();
+            renderAdminDashboard();
+            renderRafflesGrid();
+            showToast(`Pedido ${id} atualizado para ${status.toUpperCase()}!`);
         }
 
         function loadMercadoPagoForm() {
@@ -1259,21 +1327,37 @@
         function renderPublicAll() { renderRafflesGrid(); renderWinnersGrid(); lucide.createIcons(); }
 
         async function syncFromFirestore() {
-            if (!fbDb) return;
+            if (!fbDb) return setFirebaseStatus(false, 'SDK Firestore não iniciado');
             try {
                 const cfgSnap = await fbDb.collection('config').doc('site').get();
-                if (cfgSnap.exists) { const d = cfgSnap.data(); if (d.config) db.config = { ...db.config, ...d.config }; if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago }; }
-                const [rSnap, oSnap, wSnap] = await Promise.all([fbDb.collection('raffles').get(), fbDb.collection('orders').get(), fbDb.collection('winners').get()]);
+                if (cfgSnap.exists) {
+                    const d = cfgSnap.data();
+                    if (d.config) db.config = { ...db.config, ...d.config };
+                    if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago };
+                }
+                const [rSnap, oSnap, wSnap] = await Promise.all([
+                    fbDb.collection('raffles').get(),
+                    fbDb.collection('orders').get(),
+                    fbDb.collection('winners').get()
+                ]);
                 if (!rSnap.empty) db.raffles = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (!oSnap.empty) db.orders = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (!wSnap.empty) db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                saveDB(); applySiteConfig(); renderPublicAll();
-            } catch (e) {}
+                saveDB();
+                applySiteConfig();
+                renderPublicAll();
+                setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
+            } catch (e) {
+                console.error('Erro Firestore:', e);
+                setFirebaseStatus(false, `Firestore: ${e.code || 'sem permissão'}`);
+                showToast(`Firestore bloqueado (${e.code || e.message}). Verifique as regras.`, 'error');
+            }
         }
 
         window.onload = function () {
             document.getElementById('current-year').textContent = new Date().getFullYear();
-            applySiteConfig(); renderPublicAll();
+            applySiteConfig();
+            renderPublicAll();
             if (fbAuth) fbAuth.onAuthStateChanged(u => { currentUser = u; });
             syncFromFirestore();
         };
