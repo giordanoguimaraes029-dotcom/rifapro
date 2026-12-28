@@ -283,7 +283,14 @@
                         <h4 class="text-white font-bold text-sm mb-3">Atendimento & Redes</h4>
                         <ul class="space-y-2 text-sm">
                             <li class="flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i><a id="footer-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">(64) 99999-9999</a></li>
-                            <li class="flex items-center gap-2"><i data-lucide="instagram" class="w-4 h-4 text-pink-500"></i><a id="footer-instagram" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">@rifapro.oficial</a></li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-pink-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+                                </svg>
+                                <a id="footer-instagram" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">@rifapro.oficial</a>
+                            </li>
                             <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-blue-400"></i><span id="footer-email">suporte@rifapro.com.br</span></li>
                         </ul>
                     </div>
@@ -940,6 +947,11 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function generateOrderId() {
+            const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+            return `PED-${Date.now().toString(36).toUpperCase()}-${rand}`;
+        }
+
         function setFirebaseStatus(connected, text) {
             const badge = document.getElementById('firebase-status-badge');
             if (!badge) return;
@@ -1061,7 +1073,13 @@
         function formatMoney(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
         function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
-        function closeModal(id) { document.getElementById(id).classList.add('hidden'); if (id === 'modal-pix' && pixTimerInterval) clearInterval(pixTimerInterval); }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            if (id === 'modal-pix') {
+                if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
+                if (unsubscribeOrderListener) { unsubscribeOrderListener(); unsubscribeOrderListener = null; }
+            }
+        }
         function copyText(text, msg) { navigator.clipboard?.writeText(text); showToast(msg || 'Copiado!'); }
         function showToast(msg, type = 'success') {
             const el = document.createElement('div');
@@ -1430,6 +1448,8 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             orderId: order.id,
+                            raffleId: r.id,
+                            quotasCount: (order.numbers || []).length,
                             total: order.total,
                             amount: order.total,
                             description: `${r.title} (${(order.numbers || []).length} cotas)`,
@@ -1487,7 +1507,7 @@
             label.textContent = 'Reservando e gerando PIX...';
 
             const { total } = computeOrderTotal(r, selectedNumbers.length);
-            const orderId = 'PED-' + Date.now().toString().slice(-6);
+            const orderId = generateOrderId();
             const expiresAt = Date.now() + RESERVATION_TTL_MS;
             const newOrder = {
                 id: orderId, raffleId: r.id, raffleTitle: r.title,
@@ -1562,7 +1582,7 @@
         }
 
         function listenOrderApproval(orderId, raffle) {
-            if (unsubscribeOrderListener) unsubscribeOrderListener();
+            if (unsubscribeOrderListener) { unsubscribeOrderListener(); unsubscribeOrderListener = null; }
             if (!fbDb) return;
             unsubscribeOrderListener = fbDb.collection('orders').doc(orderId).onSnapshot(snap => {
                 if (!snap.exists) return;
@@ -1571,7 +1591,7 @@
                     const local = db.orders.find(o => o.id === orderId);
                     if (local) local.status = 'pago';
                     saveDB();
-                    if (pixTimerInterval) clearInterval(pixTimerInterval);
+                    if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
                     document.getElementById('pix-waiting-state').classList.add('hidden');
                     document.getElementById('pix-paid-state').classList.remove('hidden');
                     document.getElementById('receipt-order-id').textContent = orderId;
@@ -1592,6 +1612,7 @@
                 rem--;
                 if (rem <= 0) {
                     clearInterval(pixTimerInterval);
+                    pixTimerInterval = null;
                     display.textContent = '00:00';
                     await expireOrderAndReleaseQuotas(orderId);
                     showToast('Tempo esgotado: cotas liberadas automaticamente.', 'info');
@@ -1608,13 +1629,35 @@
             const q = raw.replace(/\D/g, '');
             if (!raw) return;
 
-            let pool = [...db.orders];
+            let pool = [];
+            let queriedFirestore = false;
+
             if (fbDb) {
                 try {
-                    const snap = await fbDb.collection('orders').limit(200).get();
-                    if (!snap.empty) pool = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                } catch (e) {}
+                    const docsMap = new Map();
+                    const queries = [];
+                    if (q.length >= 11) {
+                        queries.push(fbDb.collection('orders').where('cpf', '==', maskCPFValue(q)).limit(25).get());
+                        queries.push(fbDb.collection('orders').where('phone', '==', maskPhoneValue(q)).limit(25).get());
+                    }
+                    if (!q) {
+                        queries.push(fbDb.collection('orders').where('name', '>=', raw).where('name', '<=', raw + '\uf8ff').limit(25).get());
+                    }
+                    if (queries.length) {
+                        const snaps = await Promise.all(queries);
+                        snaps.forEach(snap => snap.docs.forEach(d => docsMap.set(d.id, { id: d.id, ...d.data() })));
+                        pool = [...docsMap.values()];
+                        queriedFirestore = true;
+                    }
+                } catch (e) {
+                    queriedFirestore = false;
+                }
             }
+
+            if (!queriedFirestore) {
+                pool = [...db.orders];
+            }
+
             const found = pool.filter(o =>
                 (o.name && o.name.toLowerCase().includes(raw)) ||
                 (q && o.phone?.replace(/\D/g,'').includes(q)) ||
@@ -1640,6 +1683,15 @@
                 }).join('')
                 : `<p class="text-center text-slate-400 text-sm">Nenhum pedido encontrado.</p>`;
             lucide.createIcons();
+        }
+
+        function maskCPFValue(digits) {
+            const v = digits.slice(0, 11);
+            return `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`;
+        }
+        function maskPhoneValue(digits) {
+            const v = digits.slice(0, 11);
+            return `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
         }
 
         // ADMIN CRUD
