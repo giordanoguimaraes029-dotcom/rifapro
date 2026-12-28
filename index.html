@@ -98,7 +98,7 @@
                         <i data-lucide="search" class="w-4 h-4"></i> Meus Números
                     </button>
                     <a href="#ganhadores" class="hover:text-brand transition">Ganhadores</a>
-                    <a id="header-support-link" href="#" target="_blank" class="hover:text-brand transition">Suporte</a>
+                    <a id="header-support-link" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-brand transition">Suporte</a>
                 </nav>
 
                 <div class="flex items-center gap-2 sm:gap-3">
@@ -271,8 +271,8 @@
                     <div>
                         <h4 class="text-white font-bold text-sm mb-3">Atendimento & Redes</h4>
                         <ul class="space-y-2 text-sm">
-                            <li class="flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i><a id="footer-whatsapp" href="#" target="_blank" class="hover:text-white transition">(64) 99999-9999</a></li>
-                            <li class="flex items-center gap-2"><i data-lucide="instagram" class="w-4 h-4 text-pink-500"></i><a id="footer-instagram" href="#" target="_blank" class="hover:text-white transition">@rifapro.oficial</a></li>
+                            <li class="flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i><a id="footer-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">(64) 99999-9999</a></li>
+                            <li class="flex items-center gap-2"><i data-lucide="instagram" class="w-4 h-4 text-pink-500"></i><a id="footer-instagram" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">@rifapro.oficial</a></li>
                             <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-blue-400"></i><span id="footer-email">suporte@rifapro.com.br</span></li>
                         </ul>
                     </div>
@@ -573,7 +573,7 @@
                         </div>
                         <div class="flex flex-wrap justify-center gap-3">
                             <button id="btn-start-draw" onclick="startOfficialDraw()" class="px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-lg transition flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5"></i> Girar Roleta & Sortear</button>
-                            <a id="btn-whatsapp-winner" href="#" target="_blank" class="hidden px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Chamar no WhatsApp</a>
+                            <a id="btn-whatsapp-winner" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Chamar no WhatsApp</a>
                             <button id="btn-save-winner" onclick="saveDrawnWinner()" class="hidden px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i> Salvar Ganhador</button>
                         </div>
                     </div>
@@ -738,7 +738,7 @@
                     </div>
                 </div>
                 <div class="pt-4 border-t border-slate-100 space-y-2.5">
-                    <a id="pix-whatsapp-proof" href="#" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Enviar Comprovante pelo WhatsApp</a>
+                    <a id="pix-whatsapp-proof" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Enviar Comprovante pelo WhatsApp</a>
                 </div>
             </div>
             <div id="pix-paid-state" class="hidden p-8 space-y-4">
@@ -840,7 +840,10 @@
 
         const RESERVATION_TTL_MS = 15 * 60 * 1000;
 
-        let fbApp = null, fbAuth = null, fbDb = null, currentUser = null, unsubscribeOrderListener = null;
+        let fbApp = null, fbAuth = null, fbDb = null, currentUser = null;
+        let unsubscribeOrderListener = null;
+        let unsubscribeConfigListener = null, unsubscribeRafflesListener = null, unsubscribeOrdersCollectionListener = null;
+
         try {
             fbApp = firebase.initializeApp(firebaseConfig);
             fbAuth = firebase.auth();
@@ -848,15 +851,24 @@
             if (typeof firebase.analytics === 'function') firebase.analytics();
         } catch (err) { console.warn('Firebase init:', err); }
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function setFirebaseStatus(connected, text) {
             const badge = document.getElementById('firebase-status-badge');
             if (!badge) return;
             if (connected) {
                 badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${text || 'Conectado ao Firestore: databaserifas'}`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${escapeHtml(text || 'Conectado ao Firestore: databaserifas')}`;
             } else {
                 badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ${text || 'Modo Local (Firestore offline)'}`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ${escapeHtml(text || 'Modo Local (Firestore offline)')}`;
             }
         }
 
@@ -898,13 +910,17 @@
                     const parsed = JSON.parse(s);
                     parsed.config = { ...DEFAULT_DATA.config, ...(parsed.config || {}) };
                     parsed.config.features = { ...DEFAULT_DATA.config.features, ...(parsed.config.features || {}) };
+                    parsed.mercadoPago = { ...DEFAULT_DATA.mercadoPago, ...(parsed.mercadoPago || {}) };
+                    parsed.raffles = Array.isArray(parsed.raffles) ? parsed.raffles : DEFAULT_DATA.raffles;
+                    parsed.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+                    parsed.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
                     return parsed;
                 }
             } catch(e) {}
             return JSON.parse(JSON.stringify(DEFAULT_DATA));
         }
         function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
-        function resetDemoData() { db = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados restaurados!'); }
+        function resetDemoData() { db = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados locais restaurados!'); }
         function formatMoney(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
         function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
@@ -943,9 +959,10 @@
         }
 
         function applyBrandColor(hex) {
-            document.documentElement.style.setProperty('--brand-color', hex);
-            document.documentElement.style.setProperty('--brand-color-hover', hex);
-            document.documentElement.style.setProperty('--brand-color-light', hex + '26');
+            const safeHex = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#2563eb';
+            document.documentElement.style.setProperty('--brand-color', safeHex);
+            document.documentElement.style.setProperty('--brand-color-hover', safeHex);
+            document.documentElement.style.setProperty('--brand-color-light', safeHex + '26');
         }
 
         function applySiteConfig() {
@@ -959,8 +976,8 @@
             document.getElementById('footer-legal-text').textContent = c.footerText;
             document.getElementById('footer-email').textContent = c.email;
             document.getElementById('footer-instagram').textContent = c.instagram;
-            document.getElementById('footer-instagram').href = `https://instagram.com/${c.instagram.replace('@','')}`;
-            const wa = `https://wa.me/${c.whatsapp.replace(/\D/g,'')}`;
+            document.getElementById('footer-instagram').href = `https://instagram.com/${String(c.instagram || '').replace('@','')}`;
+            const wa = `https://wa.me/${String(c.whatsapp || '').replace(/\D/g,'')}`;
             document.getElementById('footer-whatsapp').textContent = c.whatsapp;
             document.getElementById('footer-whatsapp').href = wa;
             document.getElementById('header-support-link').href = wa;
@@ -971,19 +988,17 @@
         function renderOptionalSections() {
             const f = db.config.features || {};
 
-            // Cotas Premiadas
             const prizeSec = document.getElementById('section-prize-quotas');
             if (f.prizeQuotasEnabled && Array.isArray(f.prizeQuotaNumbers) && f.prizeQuotaNumbers.length) {
                 prizeSec.classList.remove('hidden');
                 document.getElementById('prize-quotas-desc').textContent = f.prizeQuotaDescription || 'Cotas premiadas com bônus instantâneo!';
                 document.getElementById('prize-quotas-list').innerHTML = f.prizeQuotaNumbers.map(n =>
-                    `<span class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-mono font-black text-xs shadow-sm">#${n}</span>`
+                    `<span class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-mono font-black text-xs shadow-sm">#${escapeHtml(n)}</span>`
                 ).join('');
             } else {
                 prizeSec.classList.add('hidden');
             }
 
-            // Ranking de Compradores
             const rankSec = document.getElementById('section-ranking');
             if (f.rankingEnabled) {
                 const map = new Map();
@@ -1001,7 +1016,7 @@
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                             <div class="flex items-center gap-2.5">
                                 <span class="text-xl">${medals[idx] || '🏅'}</span>
-                                <span class="font-bold text-slate-900 text-sm">${p.name}</span>
+                                <span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name)}</span>
                             </div>
                             <span class="px-2.5 py-1 rounded-lg bg-brand/10 text-brand font-extrabold text-xs">${p.quotas} cotas</span>
                         </div>`).join('');
@@ -1044,20 +1059,20 @@
                 return `
                 <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col group">
                     <div class="relative aspect-video overflow-hidden bg-slate-100">
-                        <img src="${r.image}" alt="${r.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-slate-900/85 text-white">${modeLabel}</span>
                         <span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-slate-900/85 text-white font-black text-sm">${formatMoney(r.price)}</span>
                     </div>
                     <div class="p-5 flex-1 flex flex-col">
-                        <h3 class="font-extrabold text-lg text-slate-900 line-clamp-2 mb-2">${r.title}</h3>
-                        <p class="text-xs text-slate-500 mb-4">Sorteio previsto: ${r.drawDate}</p>
+                        <h3 class="font-extrabold text-lg text-slate-900 line-clamp-2 mb-2">${escapeHtml(r.title)}</h3>
+                        <p class="text-xs text-slate-500 mb-4">Sorteio previsto: ${escapeHtml(r.drawDate)}</p>
                         <div class="mt-auto space-y-4">
                             <div>
                                 <div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-600">Progresso</span><span class="text-brand">${stats.soldPercent}%</span></div>
                                 <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand rounded-full" style="width:${stats.soldPercent}%"></div></div>
                             </div>
-                            <button onclick="openRaffleDetail('${r.id}')" ${r.status !== 'ativa' ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${r.status === 'ativa' ? 'bg-brand hover:bg-brand-hover text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
-                                <i data-lucide="ticket" class="w-4 h-4"></i> ${r.status === 'ativa' ? 'Participar Agora' : r.status}
+                            <button onclick="openRaffleDetail('${escapeHtml(r.id)}')" ${r.status !== 'ativa' ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${r.status === 'ativa' ? 'bg-brand hover:bg-brand-hover text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                                <i data-lucide="ticket" class="w-4 h-4"></i> ${r.status === 'ativa' ? 'Participar Agora' : escapeHtml(r.status)}
                             </button>
                         </div>
                     </div>
@@ -1070,11 +1085,11 @@
             const grid = document.getElementById('winners-grid');
             grid.innerHTML = db.winners.length ? db.winners.map(w => `
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-                    <img src="${w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G'}" class="w-16 h-16 rounded-2xl object-cover border-2 border-brand">
+                    <img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G')}" class="w-16 h-16 rounded-2xl object-cover border-2 border-brand">
                     <div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase mb-1">Cota ${w.number}</span>
-                        <h4 class="font-bold text-slate-900">${w.name}</h4>
-                        <p class="text-xs font-semibold text-brand">${w.prize}</p>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase mb-1">Cota ${escapeHtml(w.number)}</span>
+                        <h4 class="font-bold text-slate-900">${escapeHtml(w.name)}</h4>
+                        <p class="text-xs font-semibold text-brand">${escapeHtml(w.prize)}</p>
                     </div>
                 </div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
         }
@@ -1083,6 +1098,7 @@
             currentRaffleId = raffleId;
             selectedNumbers = [];
             const r = db.raffles.find(x => x.id === raffleId);
+            if (!r) return;
             const stats = getRaffleStats(raffleId);
             const mode = r.selectionMode || 'grid';
             const f = db.config.features || {};
@@ -1125,6 +1141,7 @@
 
         function setRandomQuotaCount(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
             const avail = getAvailableQuotas(r);
             const count = Math.max(0, Math.min(parseInt(qty, 10) || 0, avail.length));
             document.getElementById('random-qty-input').value = count;
@@ -1144,6 +1161,7 @@
 
         function renderQuotasGrid() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
             const stats = getRaffleStats(currentRaffleId);
             const f = db.config.features || {};
             const prizeSet = new Set(f.prizeQuotasEnabled ? (f.prizeQuotaNumbers || []).map(Number) : []);
@@ -1165,6 +1183,7 @@
 
         function selectRandomQuotas(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
             const avail = getAvailableQuotas(r).filter(n => !selectedNumbers.includes(n));
             const take = Math.min(qty, avail.length);
             for (let i = 0; i < take; i++) selectedNumbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
@@ -1194,6 +1213,7 @@
 
         function openCheckoutModal() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
             const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('checkout-summary-raffle').textContent = r.title;
             document.getElementById('checkout-summary-numbers').textContent = selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ');
@@ -1205,6 +1225,7 @@
         async function createOrderAndShowPix(e) {
             e.preventDefault();
             const r = db.raffles.find(x => x.id === currentRaffleId);
+            if (!r) return;
             const btn = document.getElementById('btn-submit-pix');
             const label = document.getElementById('btn-submit-pix-label');
             btn.disabled = true;
@@ -1391,7 +1412,7 @@
                 (q && o.cpf?.replace(/\D/g,'').includes(q))
             );
             document.getElementById('my-orders-results').innerHTML = found.length
-                ? found.map(o => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm"><div class="flex justify-between font-bold"><span>${o.id} • ${o.raffleTitle || ''}</span><span class="uppercase text-xs">${o.status}</span></div><p class="text-xs font-mono mt-1">${(o.numbers || []).join(', ')}</p></div>`).join('')
+                ? found.map(o => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm"><div class="flex justify-between font-bold"><span>${escapeHtml(o.id)} • ${escapeHtml(o.raffleTitle || '')}</span><span class="uppercase text-xs">${escapeHtml(o.status)}</span></div><p class="text-xs font-mono mt-1">${escapeHtml((o.numbers || []).join(', '))}</p></div>`).join('')
                 : `<p class="text-center text-slate-400 text-sm">Nenhum pedido encontrado.</p>`;
         }
 
@@ -1438,17 +1459,17 @@
             document.getElementById('kpi-quotas').textContent = paid.reduce((s, o) => s + (o.numbers?.length || 0), 0);
             document.getElementById('kpi-paid-orders').textContent = paid.length;
             document.getElementById('kpi-pending-orders').textContent = db.orders.filter(o => o.status === 'pendente').length;
-            document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${r.title}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('');
+            document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(r.title)}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('');
         }
 
         function renderAdminRaffles() {
             document.getElementById('admin-raffles-list').innerHTML = db.raffles.map(r => `
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4">
-                    <img src="${r.image}" class="w-28 h-20 rounded-xl object-cover">
-                    <div class="flex-1"><h4 class="font-bold text-slate-900">${r.title}</h4><p class="text-xs text-slate-500">Modo: <strong>${(r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade'}</strong> • ${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div>
+                    <img src="${escapeHtml(r.image)}" class="w-28 h-20 rounded-xl object-cover">
+                    <div class="flex-1"><h4 class="font-bold text-slate-900">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">Modo: <strong>${(r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade'}</strong> • ${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div>
                     <div class="flex gap-2">
-                        <button onclick="openRaffleEditor('${r.id}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button>
-                        <button onclick="deleteRaffle('${r.id}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button>
+                        <button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button>
+                        <button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button>
                     </div>
                 </div>`).join('');
         }
@@ -1485,17 +1506,30 @@
             const idx = db.raffles.findIndex(x => x.id === payload.id);
             if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
             saveDB();
-            if (fbDb) fbDb.collection('raffles').doc(payload.id).set(payload).catch(() => {});
             closeModal('modal-edit-raffle');
             renderAdminRaffles();
             renderRafflesGrid();
-            showToast('Rifa salva!');
+
+            if (fbDb) {
+                fbDb.collection('raffles').doc(payload.id).set(payload)
+                    .then(() => showToast('Rifa salva no Firestore!'))
+                    .catch((err) => {
+                        console.error('Erro saveRaffle:', err);
+                        showToast(`Falha ao salvar no Firestore: ${err.code || err.message}`, 'error');
+                    });
+            } else {
+                showToast('Rifa salva localmente!');
+            }
         }
 
         function deleteRaffle(id) {
             db.raffles = db.raffles.filter(r => r.id !== id); saveDB();
-            if (fbDb) fbDb.collection('raffles').doc(id).delete().catch(() => {});
             renderAdminRaffles(); renderRafflesGrid();
+            if (fbDb) {
+                fbDb.collection('raffles').doc(id).delete()
+                    .then(() => showToast('Rifa removida do Firestore.'))
+                    .catch((err) => showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error'));
+            }
         }
 
         function renderAdminOrders() {
@@ -1505,16 +1539,16 @@
                 .filter(o => filter === 'todos' || o.status === filter);
             document.getElementById('admin-orders-table').innerHTML = list.map(o => `
                 <tr>
-                    <td class="px-4 py-3 font-mono text-xs font-bold">${o.id}<div class="text-[10px] text-slate-400 font-sans">${o.date || ''}</div></td>
-                    <td class="px-4 py-3">${o.name}</td>
-                    <td class="px-4 py-3 text-xs">${o.raffleTitle || o.raffleId}</td>
+                    <td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td>
+                    <td class="px-4 py-3">${escapeHtml(o.name)}</td>
+                    <td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td>
                     <td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td>
                     <td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td>
-                    <td class="px-4 py-3 text-xs uppercase font-bold">${o.status}</td>
+                    <td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td>
                     <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                        ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${o.id}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
-                        <button onclick="setOrderStatus('${o.id}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
-                        <button onclick="deleteOrder('${o.id}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button>
+                        ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
+                        <button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
+                        <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button>
                     </td>
                 </tr>`).join('');
         }
@@ -1525,14 +1559,19 @@
             o.status = status;
             saveDB();
             if (fbDb) {
-                await fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
-                const batch = fbDb.batch();
-                (o.numbers || []).forEach(num => {
-                    const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
-                    if (status === 'cancelado') batch.delete(ref);
-                    else batch.set(ref, { orderId: id, status }, { merge: true });
-                });
-                await batch.commit().catch(() => {});
+                try {
+                    await fbDb.collection('orders').doc(id).update({ status });
+                    const batch = fbDb.batch();
+                    (o.numbers || []).forEach(num => {
+                        const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
+                        if (status === 'cancelado') batch.delete(ref);
+                        else batch.set(ref, { orderId: id, status }, { merge: true });
+                    });
+                    await batch.commit();
+                } catch (err) {
+                    console.error('Erro setOrderStatus:', err);
+                    showToast(`Erro no Firestore: ${err.code || err.message}`, 'error');
+                }
             }
             renderAdminOrders();
             renderAdminDashboard();
@@ -1546,13 +1585,18 @@
             db.orders = db.orders.filter(x => x.id !== id);
             saveDB();
             if (fbDb) {
-                await fbDb.collection('orders').doc(id).delete().catch(() => {});
-                if (o) {
-                    const batch = fbDb.batch();
-                    (o.numbers || []).forEach(num => {
-                        batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num)));
-                    });
-                    await batch.commit().catch(() => {});
+                try {
+                    await fbDb.collection('orders').doc(id).delete();
+                    if (o) {
+                        const batch = fbDb.batch();
+                        (o.numbers || []).forEach(num => {
+                            batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num)));
+                        });
+                        await batch.commit();
+                    }
+                } catch (err) {
+                    console.error('Erro deleteOrder:', err);
+                    showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error');
                 }
             }
             renderAdminOrders();
@@ -1572,8 +1616,13 @@
             e.preventDefault();
             db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() };
             saveDB();
-            if (fbDb) fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true }).catch(() => {});
-            showToast('Configurações do Mercado Pago salvas!');
+            if (fbDb) {
+                fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true })
+                    .then(() => showToast('Configurações do Mercado Pago salvas no Firestore!'))
+                    .catch((err) => showToast(`Erro ao salvar MP: ${err.code || err.message}`, 'error'));
+            } else {
+                showToast('Configurações do Mercado Pago salvas!');
+            }
         }
 
         function loadAppearanceForm() {
@@ -1615,19 +1664,41 @@
                 }
             };
             saveDB();
-            if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {});
-            applySiteConfig(); showToast('Site atualizado!');
+            applySiteConfig();
+            if (fbDb) {
+                fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true })
+                    .then(() => showToast('Site atualizado no Firestore!'))
+                    .catch((err) => showToast(`Erro ao salvar site: ${err.code || err.message}`, 'error'));
+            } else {
+                showToast('Site atualizado!');
+            }
         }
         function cfg(id) { return document.getElementById(id).value.trim(); }
 
-        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${w.name}</strong> • ${w.number}</span><button onclick="removeWinner('${w.id}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
-        function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') }; db.winners.unshift(w); saveDB(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(()=>{}); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); }
-        function removeWinner(id) { db.winners = db.winners.filter(w => w.id !== id); saveDB(); if (fbDb) fbDb.collection('winners').doc(id).delete().catch(()=>{}); renderAdminWinners(); renderWinnersGrid(); }
+        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${escapeHtml(w.name)}</strong> • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
+        function addWinner(e) {
+            e.preventDefault();
+            const w = { id:'w'+Date.now(), name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') };
+            db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid();
+            if (fbDb) {
+                fbDb.collection('winners').doc(w.id).set(w)
+                    .then(() => showToast('Ganhador salvo no Firestore!'))
+                    .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
+            }
+        }
+        function removeWinner(id) {
+            db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid();
+            if (fbDb) {
+                fbDb.collection('winners').doc(id).delete()
+                    .catch((err) => showToast(`Erro ao excluir ganhador: ${err.code || err.message}`, 'error'));
+            }
+        }
 
-        function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${r.id}">${r.title}</option>`).join(''); }
+        function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         function startOfficialDraw() {
             const raffleId = document.getElementById('draw-raffle-select').value;
             const raffle = db.raffles.find(r => r.id === raffleId);
+            if (!raffle) return;
             const pool = [];
             db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => (o.numbers || []).forEach(num => pool.push({ num, order: o })));
             if (!pool.length) return showToast('Nenhuma cota paga para sortear!', 'error');
@@ -1638,42 +1709,58 @@
             lastDrawnResult = { name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '' };
             document.getElementById('btn-save-winner').classList.remove('hidden');
         }
-        function saveDrawnWinner() { if (!lastDrawnResult) return; const w = { id:'w'+Date.now(), ...lastDrawnResult }; db.winners.unshift(w); saveDB(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(()=>{}); renderWinnersGrid(); showToast('Ganhador salvo!'); }
+        function saveDrawnWinner() {
+            if (!lastDrawnResult) return;
+            const w = { id:'w'+Date.now(), ...lastDrawnResult };
+            db.winners.unshift(w); saveDB(); renderWinnersGrid();
+            if (fbDb) {
+                fbDb.collection('winners').doc(w.id).set(w)
+                    .then(() => showToast('Ganhador salvo no Firestore!'))
+                    .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
+            }
+        }
 
         function renderPublicAll() { renderRafflesGrid(); renderWinnersGrid(); renderOptionalSections(); lucide.createIcons(); }
 
         async function syncFromFirestore() {
             if (!fbDb) return setFirebaseStatus(false, 'SDK Firestore não iniciado');
             try {
-                const cfgSnap = await fbDb.collection('config').doc('site').get();
-                if (cfgSnap.exists) {
+                if (unsubscribeConfigListener) unsubscribeConfigListener();
+                unsubscribeConfigListener = fbDb.collection('config').doc('site').onSnapshot((cfgSnap) => {
+                    if (!cfgSnap.exists) return;
                     const d = cfgSnap.data();
                     if (d.config) {
                         db.config = { ...db.config, ...d.config };
                         db.config.features = { ...DEFAULT_DATA.config.features, ...(d.config.features || {}) };
                     }
                     if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago };
-                }
-                const [rSnap, oSnap, wSnap] = await Promise.all([
-                    fbDb.collection('raffles').get(),
-                    fbDb.collection('orders').get(),
-                    fbDb.collection('winners').get()
-                ]);
-                if (!rSnap.empty) db.raffles = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (!oSnap.empty) db.orders = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (!wSnap.empty) db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                saveDB();
-                applySiteConfig();
-                renderPublicAll();
-                setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
+                    saveDB();
+                    applySiteConfig();
+                }, (err) => {
+                    console.error('Erro listener config:', err);
+                    setFirebaseStatus(false, `Config: ${err.code || 'erro'}`);
+                });
 
-                // Libera automaticamente pedidos pendentes já vencidos
-                const now = Date.now();
-                const expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
-                for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
+                if (unsubscribeRafflesListener) unsubscribeRafflesListener();
+                unsubscribeRafflesListener = fbDb.collection('raffles').onSnapshot((rSnap) => {
+                    if (rSnap.metadata.fromCache && rSnap.empty) return;
+                    if (!rSnap.empty) {
+                        db.raffles = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        saveDB();
+                        renderRafflesGrid();
+                        if (!document.getElementById('admin-view').classList.contains('hidden')) {
+                            renderAdminRaffles();
+                            renderAdminDashboard();
+                        }
+                    }
+                }, (err) => {
+                    console.error('Erro listener raffles:', err);
+                    setFirebaseStatus(false, `Rifas: ${err.code || 'sem permissão'}`);
+                });
 
-                // Escuta alterações em tempo real nos pedidos
-                fbDb.collection('orders').onSnapshot(snap => {
+                if (unsubscribeOrdersCollectionListener) unsubscribeOrdersCollectionListener();
+                unsubscribeOrdersCollectionListener = fbDb.collection('orders').onSnapshot(async (snap) => {
+                    if (snap.metadata.fromCache && snap.empty) return;
                     db.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     saveDB();
                     renderRafflesGrid();
@@ -1682,7 +1769,23 @@
                         renderAdminDashboard();
                         renderAdminOrders();
                     }
+                }, (err) => {
+                    console.error('Erro listener orders:', err);
+                    setFirebaseStatus(false, `Pedidos: ${err.code || 'sem permissão'}`);
                 });
+
+                const wSnap = await fbDb.collection('winners').get();
+                if (!wSnap.empty) {
+                    db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    saveDB();
+                    renderWinnersGrid();
+                }
+
+                setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
+
+                const now = Date.now();
+                const expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
+                for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
             } catch (e) {
                 console.error('Erro Firestore:', e);
                 setFirebaseStatus(false, `Firestore: ${e.code || 'sem permissão'}`);
@@ -1694,7 +1797,14 @@
             document.getElementById('current-year').textContent = new Date().getFullYear();
             applySiteConfig();
             renderPublicAll();
-            if (fbAuth) fbAuth.onAuthStateChanged(u => { currentUser = u; });
+            if (fbAuth) {
+                fbAuth.onAuthStateChanged(u => {
+                    currentUser = u;
+                    if (!u && !document.getElementById('admin-view').classList.contains('hidden')) {
+                        switchToPublic();
+                    }
+                });
+            }
             syncFromFirestore();
         };
     </script>
