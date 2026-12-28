@@ -1061,7 +1061,17 @@
             try {
                 const res = await fetch('/api/criar-pix', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId, amount: newOrder.total, description: `${r.title} (${newOrder.numbers.length} cotas)`, payer: { name: newOrder.name, email: newOrder.email || 'cliente@rifapro.com.br', cpf: newOrder.cpf } })
+                    body: JSON.stringify({
+    orderId,
+    total: newOrder.total,
+    amount: newOrder.total,
+    description: `${r.title} (${newOrder.numbers.length} cotas)`,
+    payer: {
+        name: newOrder.name,
+        email: newOrder.email || 'cliente@rifapro.com.br',
+        cpf: newOrder.cpf
+    }
+})
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Erro ao gerar PIX');
