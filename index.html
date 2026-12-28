@@ -54,6 +54,7 @@
         .quota-reserved { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; cursor: not-allowed; }
         .quota-blocked { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; cursor: not-allowed; }
         .quota-paid { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; cursor: not-allowed; text-decoration: line-through; opacity: 0.75; }
+        .quota-prize-badge { box-shadow: inset 0 0 0 2px #f59e0b; }
         .quota-highlight { animation: quotaFlash 0.9s ease-in-out 2; }
 
         @keyframes quotaFlash {
@@ -96,7 +97,7 @@
         <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <a href="#inicio" class="flex items-center gap-2.5 group">
-                    <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
                         <i data-lucide="ticket" class="w-6 h-6"></i>
                     </div>
                     <div class="flex flex-col">
@@ -236,7 +237,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
                     <div>
                         <div class="flex items-center gap-2 text-white mb-3">
-                            <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center shrink-0"><i data-lucide="ticket" class="w-5 h-5 text-white"></i></div>
+                            <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center"><i data-lucide="ticket" class="w-5 h-5 text-white"></i></div>
                             <span id="footer-logo-text" class="font-extrabold text-lg">RifaPro</span>
                         </div>
                         <p id="footer-legal-text" class="text-xs leading-relaxed text-slate-400">
@@ -291,7 +292,7 @@
     <div id="admin-view" class="hidden min-h-screen bg-slate-100 flex">
         <aside class="w-64 bg-slate-900 text-slate-300 hidden lg:flex flex-col shrink-0">
             <div class="h-16 px-6 flex items-center gap-2.5 border-b border-slate-800">
-                <div class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                <div class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
                 <div>
                     <span class="font-bold text-white text-sm block leading-none">RifaPro Admin</span>
                     <span class="text-[10px] text-blue-400 uppercase font-semibold">CMS & Mercado Pago</span>
@@ -394,7 +395,7 @@
 
                 <div id="tab-orders" class="admin-tab hidden space-y-5 fade-in">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Visualize os números das cotas reservadas/pagas, lance pedidos manuais ou exporte CSV.</p></div>
+                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Filtre, lance pedidos manuais, cobre no WhatsApp ou exporte CSV.</p></div>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="openManualOrderModal()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> Pedido Manual / Cortesia</button>
                             <button onclick="exportOrdersCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="download" class="w-4 h-4"></i> Exportar CSV</button>
@@ -416,7 +417,7 @@
                                 <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
                                     <tr>
                                         <th class="px-4 py-3">ID / Data</th><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Campanha</th>
-                                        <th class="px-4 py-3">Cotas (Números)</th><th class="px-4 py-3">Valor</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Ações</th>
+                                        <th class="px-4 py-3">Cotas</th><th class="px-4 py-3">Valor</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-orders-table" class="divide-y divide-slate-100"></tbody>
@@ -538,7 +539,7 @@
                             <p id="draw-position-label" class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">1º Ganhador</p>
                             <div id="draw-display-number" class="text-6xl font-black tracking-widest text-emerald-400 font-mono">---</div>
                             <p id="draw-winner-info" class="text-sm text-slate-300 mt-4 font-medium min-h-[24px]"></p>
-                            <p id="draw-audit-hash" class="text-[11px] font-mono text-slate-500 mt-2"></p>
+                            <p id="draw-audit-hash" class="text-[11px] font-mono text-slate-500 mt-2 break-all"></p>
                         </div>
                         <div class="flex flex-wrap justify-center gap-3">
                             <button id="btn-start-draw" onclick="startOfficialDraw()" class="px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base">Girar Roleta & Sortear</button>
@@ -590,19 +591,20 @@
                 </div>
             </div>
             <div class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-6 pb-24 sm:pb-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                    <div class="rounded-2xl overflow-hidden bg-slate-100 aspect-video w-full shrink-0">
-                        <img id="detail-image" src="" alt="" class="w-full h-full object-cover block">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="relative rounded-2xl overflow-hidden bg-slate-100 aspect-video md:h-64">
+                        <img id="detail-image" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/900x500/0f172a/2563eb?text=RifaPro'">
+                        <span id="detail-mode-badge" class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold uppercase bg-slate-900/85 text-white">Grade</span>
                     </div>
-                    <div class="flex flex-col justify-between min-w-0">
+                    <div class="flex flex-col justify-between">
                         <div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <span id="detail-mode-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase bg-slate-900 text-white">Grade</span>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase">Valor por cota</span>
                                 <span id="detail-draw-date" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">Sorteio: --/--/----</span>
                             </div>
                             <div id="detail-price" class="text-3xl font-black text-brand mb-3">R$ 0,00</div>
                             <p id="detail-discount-banner" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl mb-3"></p>
-                            <p id="detail-description" class="text-sm text-slate-600 leading-relaxed break-words"></p>
+                            <p id="detail-description" class="text-sm text-slate-600 leading-relaxed"></p>
                         </div>
                         <div class="mt-4 pt-4 border-t border-slate-100">
                             <div class="flex justify-between text-xs font-bold mb-1.5"><span class="text-slate-600">Progresso das vendas</span><span id="detail-progress-text" class="text-brand">0%</span></div>
@@ -636,6 +638,7 @@
                         <button onclick="selectRandomQuotas(25)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold text-xs">+25</button>
                         <button onclick="clearSelectedQuotas()" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs ml-auto">Limpar</button>
                     </div>
+                    <span id="legend-prize" class="hidden"></span>
                     <div id="quotas-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 max-h-64 overflow-y-auto p-1"></div>
                 </div>
             </div>
@@ -653,7 +656,7 @@
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden fade-in">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="font-extrabold text-lg text-slate-900">Finalizar Reserva</h3>
-                <button onclick="closeModal('modal-checkout')" class="p-1.5 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button id="btn-close-checkout" onclick="closeModal('modal-checkout')" class="p-1.5 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="createOrderAndShowPix(event)" class="p-6 space-y-4">
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
@@ -688,7 +691,7 @@
                     <p id="pix-amount" class="text-3xl font-black text-slate-900">R$ 0,00</p>
                     <p class="text-xs text-slate-500 mt-1">Expira em <span id="pix-timer" class="font-mono font-bold text-red-600">15:00</span></p>
                 </div>
-                <div class="w-44 h-44 mx-auto bg-white p-2 rounded-2xl border-2 border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                <div class="w-44 h-44 mx-auto bg-white p-2 rounded-2xl border-2 border-slate-200 flex items-center justify-center">
                     <img id="pix-qr-img" src="" alt="QR Code PIX" class="hidden w-full h-full object-contain rounded-xl">
                     <svg id="pix-qr-svg" viewBox="0 0 100 100" class="w-full h-full text-slate-900">
                         <rect width="100" height="100" fill="#fff"/>
@@ -700,9 +703,10 @@
                     <input type="text" id="pix-copy-code" readonly class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px] font-mono text-slate-600">
                     <button onclick="copyText(document.getElementById('pix-copy-code').value, 'Código PIX copiado!')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">Copiar</button>
                 </div>
-                <div class="grid grid-cols-2 gap-2 pt-2">
+                <div class="grid grid-cols-3 gap-2 pt-2">
                     <button type="button" onclick="retryPixGeneration()" class="py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs">Gerar PIX</button>
                     <button type="button" onclick="checkOrderStatusNow()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Verificar</button>
+                    <a id="pix-whatsapp-proof" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center">Comprovante</a>
                 </div>
             </div>
             <div id="pix-paid-state" class="hidden p-8 space-y-4">
@@ -896,6 +900,33 @@
         function setLastPendingOrderId(id) { try { id ? localStorage.setItem(LAST_PENDING_ORDER_KEY, String(id)) : localStorage.removeItem(LAST_PENDING_ORDER_KEY); } catch (e) {} }
         function getLastPendingOrderId() { try { return localStorage.getItem(LAST_PENDING_ORDER_KEY) || ''; } catch (e) { return ''; } }
 
+        function darkenHex(hex, amount = 0.16) {
+            const clean = String(hex || '').replace('#', '');
+            if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#1d4ed8';
+            const r = Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * (1 - amount)));
+            const g = Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * (1 - amount)));
+            const b = Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * (1 - amount)));
+            return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+        }
+
+        function secureRandomIndex(max) {
+            if (max <= 0) return 0;
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return arr[0] % max;
+            }
+            return Math.floor(Math.random() * max);
+        }
+
+        async function sha256Hex(text) {
+            if (window.crypto && window.crypto.subtle) {
+                const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+                return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return 'hash-indisponivel-' + Date.now().toString(16);
+        }
+
         function isValidCPF(cpf) {
             const digits = String(cpf || '').replace(/\D/g, '');
             if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
@@ -997,6 +1028,7 @@
         function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
         function closeModal(id) {
+            if (id === 'modal-checkout' && isCreatingPix) return;
             document.getElementById(id).classList.add('hidden');
             if (id === 'modal-pix') {
                 if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
@@ -1041,7 +1073,7 @@
         function applyBrandColor(hex) {
             const safeHex = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#2563eb';
             document.documentElement.style.setProperty('--brand-color', safeHex);
-            document.documentElement.style.setProperty('--brand-color-hover', safeHex);
+            document.documentElement.style.setProperty('--brand-color-hover', darkenHex(safeHex, 0.16));
             document.documentElement.style.setProperty('--brand-color-light', safeHex + '26');
         }
 
@@ -1143,15 +1175,10 @@
             grid.innerHTML = list.length ? list.map(r => {
                 const stats = getRaffleStats(r.id), isSoldOut = r.status === 'ativa' && stats.availableCount === 0;
                 return `<article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
-                    <div class="w-full aspect-video bg-slate-100 overflow-hidden shrink-0">
-                        <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover block">
-                    </div>
-                    <div class="p-5 flex-1 flex flex-col min-w-0">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="px-2.5 py-1 rounded-lg bg-brand/10 text-brand font-black text-xs">${formatMoney(r.price)} / cota</span>
-                            <span class="text-xs text-slate-500 font-medium">Sorteio: ${escapeHtml(r.drawDate)}</span>
-                        </div>
-                        <h3 class="font-extrabold text-lg text-slate-900 mb-3 break-words">${escapeHtml(r.title)}</h3>
+                    <div class="relative aspect-video bg-slate-100"><img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/900x500/0f172a/2563eb?text=RifaPro'"><span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-slate-900/85 text-white font-black text-sm">${formatMoney(r.price)}</span></div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h3 class="font-extrabold text-lg text-slate-900 mb-2">${escapeHtml(r.title)}</h3>
+                        <p class="text-xs text-slate-500 mb-4">Sorteio: ${escapeHtml(r.drawDate)}</p>
                         <div class="mt-auto space-y-4">
                             <div><div class="flex justify-between text-xs font-bold mb-1"><span>Progresso</span><span class="text-brand">${stats.soldPercent}%</span></div><div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${stats.soldPercent}%"></div></div></div>
                             <button onclick="openRaffleDetail('${escapeHtml(r.id)}')" ${r.status !== 'ativa' || isSoldOut ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm ${r.status === 'ativa' && !isSoldOut ? 'bg-brand hover:bg-brand-hover text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">${isSoldOut ? 'Esgotada' : r.status === 'ativa' ? 'Participar Agora' : escapeHtml(r.status)}</button>
@@ -1164,7 +1191,8 @@
 
         function renderWinnersGrid() {
             const grid = document.getElementById('winners-grid');
-            grid.innerHTML = db.winners.length ? db.winners.map(w => `<div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G')}" class="w-16 h-16 rounded-2xl object-cover shrink-0"><div class="min-w-0"><span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">${escapeHtml(w.position || 'Ganhador')} • ${escapeHtml(w.number)}</span><h4 class="font-bold text-slate-900 mt-1 break-words">${escapeHtml(w.name)}</h4><p class="text-xs font-semibold text-brand break-words">${escapeHtml(w.prize)}</p></div></div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
+            grid.innerHTML = db.winners.length ? db.winners.map(w => `<div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G')}" onerror="this.src='https://placehold.co/150x150/0f172a/2563eb?text=G'" class="w-16 h-16 rounded-2xl object-cover"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">${escapeHtml(w.position || 'Ganhador')} • ${escapeHtml(w.number)}</span><h4 class="font-bold text-slate-900 mt-1">${escapeHtml(w.name)}</h4><p class="text-xs font-semibold text-brand">${escapeHtml(w.prize)}</p></div></div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
+            lucide.createIcons();
         }
 
         function subscribeToPublicRaffleCotas(raffleId) {
@@ -1179,10 +1207,18 @@
                 const stats = getRaffleStats(raffleId);
                 document.getElementById('detail-progress-text').textContent = `${stats.soldPercent}%`;
                 document.getElementById('detail-progress-bar').style.width = `${stats.soldPercent}%`;
+                const prevLen = selectedNumbers.length;
                 selectedNumbers = selectedNumbers.filter(n => !stats.paid.includes(n) && !stats.reserved.includes(n) && !stats.blocked.includes(n));
+                if (selectedNumbers.length < prevLen) {
+                    const diff = prevLen - selectedNumbers.length;
+                    showToast(`${diff} cota(s) selecionada(s) ficaram indisponíveis e foram removidas.`, 'info');
+                }
                 if ((r.selectionMode || 'grid') === 'grid') renderQuotasGrid();
                 updateSelectedSummary();
-            }, () => {});
+            }, (err) => {
+                console.warn('Erro ao ouvir cotas:', err);
+                showToast('Oscilação na conexão em tempo real. Atualize se necessário.', 'info');
+            });
         }
 
         function openRaffleDetail(raffleId) {
@@ -1229,7 +1265,7 @@
             const avail = getAvailableQuotas(r), count = Math.max(0, Math.min(parseInt(qty, 10) || 0, avail.length));
             document.getElementById('random-qty-input').value = count;
             const copy = [...avail]; selectedNumbers = [];
-            for (let i = 0; i < count; i++) selectedNumbers.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+            for (let i = 0; i < count; i++) selectedNumbers.push(copy.splice(secureRandomIndex(copy.length), 1)[0]);
             selectedNumbers.sort((a,b) => a - b);
             document.getElementById('random-preview-numbers').textContent = selectedNumbers.length ? 'Cotas: ' + selectedNumbers.join(', ') : 'Sem cotas livres.';
             updateSelectedSummary();
@@ -1250,7 +1286,7 @@
         function selectRandomQuotas(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
             const avail = getAvailableQuotas(r).filter(n => !selectedNumbers.includes(n));
-            for (let i = 0; i < Math.min(qty, avail.length); i++) selectedNumbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
+            for (let i = 0; i < Math.min(qty, avail.length); i++) selectedNumbers.push(avail.splice(secureRandomIndex(avail.length), 1)[0]);
             selectedNumbers.sort((a,b) => a - b); renderQuotasGrid(); updateSelectedSummary();
         }
         function clearSelectedQuotas() { selectedNumbers = []; renderQuotasGrid(); updateSelectedSummary(); }
@@ -1325,7 +1361,7 @@
                     order.pixQrCode = qrCode; order.pixQrBase64 = qrBase64;
                 } catch (err) {
                     const notice = document.getElementById('pix-error-notice');
-                    notice.textContent = `Não foi possível gerar o PIX automático: ${err.message}. Clique em "Gerar PIX" para tentar novamente.`;
+                    notice.textContent = `Não foi possível gerar o PIX automático: ${err.message}. Clique em "Gerar PIX" ou chame no WhatsApp.`;
                     notice.classList.remove('hidden');
                 }
             }
@@ -1333,6 +1369,8 @@
             if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
             else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
             document.getElementById('pix-copy-code').value = qrCode;
+            const wa = (db.config.whatsapp || '').replace(/\D/g, '');
+            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${order.id} - ${formatMoney(order.total)}`)}`;
             closeModal('modal-my-orders'); closeModal('modal-checkout'); openModal('modal-pix');
             const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : 900;
             startPixTimer(order.id, remainingSec);
@@ -1355,7 +1393,9 @@
 
             isCreatingPix = true;
             const btn = document.getElementById('btn-submit-pix'), label = document.getElementById('btn-submit-pix-label');
-            btn.disabled = true; label.textContent = 'Reservando e gerando PIX...';
+            const closeBtn = document.getElementById('btn-close-checkout');
+            btn.disabled = true; if (closeBtn) closeBtn.disabled = true;
+            label.textContent = 'Reservando e gerando PIX...';
 
             const name = document.getElementById('buy-name').value.trim();
             const phone = document.getElementById('buy-phone').value.trim();
@@ -1372,21 +1412,30 @@
                     await fbDb.runTransaction(async (tx) => {
                         const orderRef = fbDb.collection('orders').doc(orderId);
                         const lockRefs = newOrder.numbers.map(num => fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)));
+                        const now = Date.now();
                         for (const ref of lockRefs) {
                             const snap = await tx.get(ref);
-                            if (snap.exists) throw new Error(`A cota ${ref.id} acabou de ser reservada.`);
+                            if (snap.exists) {
+                                const d = snap.data() || {};
+                                const isExpiredPending = d.status === 'pendente' && d.expiresAt && now > d.expiresAt;
+                                if (!isExpiredPending) {
+                                    throw new Error(`A cota ${ref.id} acabou de ser reservada.`);
+                                }
+                            }
                         }
                         tx.set(orderRef, { ...newOrder, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                         for (const ref of lockRefs) tx.set(ref, { orderId, status: 'pendente', expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                     });
                 } catch (err) {
                     showToast(err.message || 'Erro ao reservar cotas.', 'error');
-                    btn.disabled = false; label.textContent = 'Gerar PIX Mercado Pago'; isCreatingPix = false; return;
+                    btn.disabled = false; if (closeBtn) closeBtn.disabled = false;
+                    label.textContent = 'Gerar PIX Mercado Pago'; isCreatingPix = false; return;
                 }
             }
             db.orders.unshift(newOrder); saveDB(); setLastPendingOrderId(orderId); renderRafflesGrid();
             await openPixForOrder(newOrder);
-            btn.disabled = false; label.textContent = 'Gerar PIX Mercado Pago'; isCreatingPix = false;
+            btn.disabled = false; if (closeBtn) closeBtn.disabled = false;
+            label.textContent = 'Gerar PIX Mercado Pago'; isCreatingPix = false;
         }
 
         async function expireOrderAndReleaseQuotas(orderId) {
@@ -1427,6 +1476,9 @@
                     document.getElementById('receipt-total').textContent = formatMoney(data.total);
                     renderRafflesGrid();
                 }
+            }, (err) => {
+                console.warn('Erro ao ouvir aprovação do pedido:', err);
+                showToast('Falha ao monitorar pagamento automaticamente. Use o botão "Verificar".', 'info');
             });
         }
 
@@ -1526,6 +1578,11 @@
         function showAdminTab(tab) {
             document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
             document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                btn.classList.toggle('bg-slate-800', isActive);
+                btn.classList.toggle('text-white', isActive);
+            });
             document.getElementById('admin-page-title').textContent = tab.toUpperCase();
             if (tab === 'dashboard') renderAdminDashboard();
             if (tab === 'raffles') renderAdminRaffles();
@@ -1547,7 +1604,8 @@
             document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(r.title)}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('');
         }
         function renderAdminRaffles() {
-            document.getElementById('admin-raffles-list').innerHTML = db.raffles.map(r => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4"><img src="${escapeHtml(r.image)}" class="w-full sm:w-28 h-20 rounded-xl object-cover shrink-0 block"><div class="flex-1 min-w-0"><h4 class="font-bold break-words">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div><div class="flex flex-wrap gap-2 shrink-0"><button onclick="openQuotaManager('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold">Cotas</button><button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button><button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button></div></div>`).join('');
+            document.getElementById('admin-raffles-list').innerHTML = db.raffles.map(r => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(r.image)}" onerror="this.src='https://placehold.co/150x100/0f172a/2563eb?text=R'" class="w-24 h-16 rounded-xl object-cover"><div class="flex-1"><h4 class="font-bold">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div><div class="flex gap-2"><button onclick="openQuotaManager('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold">Cotas</button><button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button><button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button></div></div>`).join('');
+            lucide.createIcons();
         }
         function openRaffleEditor(id = null) {
             const r = id ? db.raffles.find(x => x.id === id) : null;
@@ -1564,19 +1622,33 @@
             document.getElementById('edit-raffle-desc').value = r?.description || '';
             openModal('modal-edit-raffle');
         }
-        function saveRaffle(e) {
+        async function saveRaffle(e) {
             e.preventDefault();
             const id = document.getElementById('edit-raffle-id').value, existing = id ? db.raffles.find(x => x.id === id) : null;
             const payload = { id: id || 'r' + Date.now(), title: document.getElementById('edit-raffle-title').value.trim(), price: parseFloat(document.getElementById('edit-raffle-price').value), totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10), reservationMinutes: Math.max(1, parseInt(document.getElementById('edit-raffle-ttl').value, 10) || 15), blockedQuotas: existing?.blockedQuotas || [], selectionMode: document.getElementById('edit-raffle-selection-mode').value, status: document.getElementById('edit-raffle-status').value, drawDate: document.getElementById('edit-raffle-date').value.trim(), image: document.getElementById('edit-raffle-image').value.trim(), description: document.getElementById('edit-raffle-desc').value.trim() };
+            if (fbDb) {
+                try {
+                    await fbDb.collection('raffles').doc(payload.id).set(payload);
+                } catch (err) {
+                    return showToast(`Erro ao salvar no Firestore: ${err.message}`, 'error');
+                }
+            }
             const idx = db.raffles.findIndex(x => x.id === payload.id);
             if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
             saveDB(); closeModal('modal-edit-raffle'); renderAdminRaffles(); renderRafflesGrid();
-            if (fbDb) fbDb.collection('raffles').doc(payload.id).set(payload).then(() => showToast('Rifa salva no Firestore!')).catch(err => showToast(err.message, 'error'));
+            showToast('Rifa salva com sucesso!');
         }
         async function deleteRaffle(id) {
             if (!await abrirConfirmacao({ title: 'Excluir campanha?', message: 'Essa ação não pode ser desfeita.' })) return;
+            if (fbDb) {
+                try {
+                    await fbDb.collection('raffles').doc(id).delete();
+                } catch (err) {
+                    return showToast(`Erro ao excluir no Firestore: ${err.message}`, 'error');
+                }
+            }
             db.raffles = db.raffles.filter(x => x.id !== id); saveDB(); renderAdminRaffles(); renderRafflesGrid();
-            if (fbDb) fbDb.collection('raffles').doc(id).delete().catch(() => {});
+            showToast('Campanha excluída.');
         }
         function openQuotaManager(raffleId) { managingRaffleId = raffleId; openModal('modal-quota-manager'); }
         function inspectQuota() {
@@ -1585,37 +1657,42 @@
             const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
             document.getElementById('qm-result').textContent = order ? `Cota #${num}: ${order.status.toUpperCase()} (${order.name})` : (r.blockedQuotas || []).includes(num) ? `Cota #${num}: BLOQUEADA` : `Cota #${num}: LIVRE`;
         }
-        function toggleBlockQuota(block) {
+        async function toggleBlockQuota(block) {
             const r = db.raffles.find(x => x.id === managingRaffleId), num = parseInt(document.getElementById('qm-number-input').value, 10);
             if (!r || !Number.isFinite(num)) return;
             const set = new Set(r.blockedQuotas || []); block ? set.add(num) : set.delete(num);
-            r.blockedQuotas = [...set].sort((a,b) => a - b); saveDB();
-            if (fbDb) fbDb.collection('raffles').doc(r.id).set({ blockedQuotas: r.blockedQuotas }, { merge: true }).catch(() => {});
+            const updated = [...set].sort((a,b) => a - b);
+            if (fbDb) {
+                try {
+                    await fbDb.collection('raffles').doc(r.id).set({ blockedQuotas: updated }, { merge: true });
+                } catch (err) {
+                    return showToast(`Erro ao atualizar bloqueio: ${err.message}`, 'error');
+                }
+            }
+            r.blockedQuotas = updated; saveDB();
             inspectQuota(); renderRafflesGrid();
-        }
-        function openOrderQuotasModal(orderId) {
-            const o = db.orders.find(x => x.id === orderId); if (!o) return;
-            const r = db.raffles.find(x => x.id === o.raffleId);
-            const totalQ = r ? r.totalQuotas : 100;
-            const nums = [...(o.numbers || [])].sort((a, b) => a - b).map(n => padNumber(n, totalQ));
-            document.getElementById('oq-title').textContent = `Cotas de ${o.name || o.id}`;
-            document.getElementById('oq-meta').innerHTML = `<p><strong>Pedido:</strong> ${escapeHtml(o.id)} • <strong>Status:</strong> ${escapeHtml(String(o.status || '').toUpperCase())}</p><p><strong>Campanha:</strong> ${escapeHtml(o.raffleTitle || o.raffleId)}</p><p><strong>Quantidade:</strong> ${nums.length} número(s)</p>`;
-            document.getElementById('oq-numbers-grid').innerHTML = nums.length
-                ? nums.map(n => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-slate-800">${escapeHtml(n)}</span>`).join('')
-                : `<p class="text-xs text-slate-400">Nenhuma cota registrada.</p>`;
-            document.getElementById('oq-copy-btn').onclick = () => copyText(nums.join(', '), 'Números copiados!');
-            openModal('modal-order-quotas');
         }
         function openManualOrderModal() { document.getElementById('manual-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); openModal('modal-manual-order'); }
         async function createManualOrder(e) {
             e.preventDefault();
             const raffleId = document.getElementById('manual-raffle-select').value, r = db.raffles.find(x => x.id === raffleId); if (!r) return;
             const status = document.getElementById('manual-status').value, courtesy = document.getElementById('manual-courtesy').checked, rawNums = document.getElementById('manual-numbers').value.trim();
+            const stats = getRaffleStats(r.id);
+            const unavailable = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]);
             let numbers = rawNums ? [...new Set(rawNums.split(',').map(s => parseInt(s.trim(), 10)).filter(n => n >= 1 && n <= r.totalQuotas))] : [];
-            if (!numbers.length) { const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1), avail = getAvailableQuotas(r); for (let i = 0; i < Math.min(qty, avail.length); i++) numbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]); }
+            if (numbers.length) {
+                const conflicts = numbers.filter(n => unavailable.has(n));
+                if (conflicts.length) {
+                    return showToast(`Cota(s) indisponível(is): ${conflicts.join(', ')}. Escolha outras.`, 'error');
+                }
+            } else {
+                const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1);
+                const avail = getAvailableQuotas(r);
+                if (!avail.length) return showToast('Não há cotas livres nesta campanha.', 'error');
+                for (let i = 0; i < Math.min(qty, avail.length); i++) numbers.push(avail.splice(secureRandomIndex(avail.length), 1)[0]);
+            }
             const orderId = generateOrderId(), total = courtesy ? 0 : computeOrderTotal(r, numbers.length).total, expiresAt = Date.now() + 86400000;
             const order = { id: orderId, raffleId: r.id, raffleTitle: r.title, name: document.getElementById('manual-name').value.trim(), phone: document.getElementById('manual-phone').value.trim(), cpf: document.getElementById('manual-cpf').value.trim(), numbers, total, status, date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
-            db.orders.unshift(order); saveDB();
             if (fbDb) {
                 try {
                     const batch = fbDb.batch();
@@ -1624,10 +1701,14 @@
                         batch.set(fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)), { orderId, status, expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                     });
                     await batch.commit();
-                } catch (err) { showToast(err.message || 'Erro ao salvar cotas manuais.', 'error'); }
+                } catch (err) {
+                    return showToast(err.message || 'Erro ao salvar cotas manuais.', 'error');
+                }
             }
+            db.orders.unshift(order); saveDB();
             recordAudit('PEDIDO_MANUAL', `${orderId} • ${status} • ${numbers.length} cota(s)`);
             closeModal('modal-manual-order'); renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
+            showToast('Pedido manual registrado!');
         }
         function populateAdminOrderRaffleFilter() { const sel = document.getElementById('admin-order-raffle-filter'); if (sel) sel.innerHTML = `<option value="todas">Todas as Campanhas</option>` + db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         function getFilteredAdminOrders() {
@@ -1636,32 +1717,8 @@
         }
         function renderAdminOrders() {
             const list = getFilteredAdminOrders();
-            document.getElementById('admin-orders-table').innerHTML = list.map(o => {
-                const r = db.raffles.find(x => x.id === o.raffleId);
-                const totalQ = r ? r.totalQuotas : 100;
-                const nums = [...(o.numbers || [])].sort((a, b) => a - b).map(n => padNumber(n, totalQ));
-                const preview = nums.slice(0, 6).join(', ') + (nums.length > 6 ? ` (+${nums.length - 6})` : '');
-                const statusCls = o.status === 'pago' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : o.status === 'pendente' ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-slate-600 bg-slate-100 border-slate-200';
-                return `<tr>
-                    <td class="px-4 py-3 font-mono text-xs whitespace-nowrap">${escapeHtml(o.id)}</td>
-                    <td class="px-4 py-3">
-                        <div class="font-semibold text-slate-900">${escapeHtml(o.name)}</div>
-                        <div class="text-[11px] text-slate-500">${escapeHtml(o.phone || '')}</div>
-                    </td>
-                    <td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td>
-                    <td class="px-4 py-3 text-xs max-w-[220px]">
-                        <div class="font-mono text-slate-800 break-words">${nums.length ? escapeHtml(preview) : '-'}</div>
-                        ${nums.length ? `<button type="button" onclick="openOrderQuotasModal('${escapeHtml(o.id)}')" class="mt-1 text-[11px] font-bold text-brand hover:underline">Ver todas (${nums.length})</button>` : ''}
-                    </td>
-                    <td class="px-4 py-3 font-bold whitespace-nowrap">${formatMoney(o.total)}</td>
-                    <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full border text-[11px] uppercase font-bold ${statusCls}">${escapeHtml(o.status)}</span></td>
-                    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                        ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
-                        <button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
-                        <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button>
-                    </td>
-                </tr>`;
-            }).join('');
+            document.getElementById('admin-orders-table').innerHTML = list.map(o => `<tr><td class="px-4 py-3 font-mono text-xs">${escapeHtml(o.id)}</td><td class="px-4 py-3">${escapeHtml(o.name)}</td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs">${o.numbers?.length || 0}</td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1">${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`).join('');
+            lucide.createIcons();
         }
         function exportOrdersCSV() {
             const list = getFilteredAdminOrders(); if (!list.length) return;
@@ -1671,31 +1728,39 @@
         }
         async function setOrderStatus(id, status) {
             const o = db.orders.find(x => x.id === id); if (!o) return;
-            o.status = status; saveDB();
             if (fbDb) {
-                await fbDb.collection('orders').doc(id).update({ status }).catch(() => {});
-                const batch = fbDb.batch();
-                (o.numbers || []).forEach(num => {
-                    const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
-                    if (status === 'cancelado') batch.delete(ref);
-                    else batch.set(ref, { orderId: id, status, expiresAt: o.expiresAt || Date.now() + 86400000 }, { merge: true });
-                });
-                await batch.commit().catch(() => {});
+                try {
+                    await fbDb.collection('orders').doc(id).update({ status });
+                    const batch = fbDb.batch();
+                    (o.numbers || []).forEach(num => {
+                        const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
+                        if (status === 'cancelado') batch.delete(ref);
+                        else batch.set(ref, { orderId: id, status, expiresAt: o.expiresAt || Date.now() + 86400000 }, { merge: true });
+                    });
+                    await batch.commit();
+                } catch (err) {
+                    return showToast(`Erro ao atualizar pedido: ${err.message}`, 'error');
+                }
             }
+            o.status = status; saveDB();
             renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
         }
         async function deleteOrder(id) {
             if (!await abrirConfirmacao({ title: 'Excluir pedido?', message: `Excluir ${id}?` })) return;
             const o = db.orders.find(x => x.id === id);
-            db.orders = db.orders.filter(x => x.id !== id); saveDB();
             if (fbDb) {
-                await fbDb.collection('orders').doc(id).delete().catch(() => {});
-                if (o) {
-                    const batch = fbDb.batch();
-                    (o.numbers || []).forEach(num => batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num))));
-                    await batch.commit().catch(() => {});
+                try {
+                    await fbDb.collection('orders').doc(id).delete();
+                    if (o) {
+                        const batch = fbDb.batch();
+                        (o.numbers || []).forEach(num => batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num))));
+                        await batch.commit();
+                    }
+                } catch (err) {
+                    return showToast(`Erro ao excluir pedido: ${err.message}`, 'error');
                 }
             }
+            db.orders = db.orders.filter(x => x.id !== id); saveDB();
             renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
         }
         function loadMercadoPagoForm() { document.getElementById('mp-auto-webhook').checked = db.mercadoPago.autoWebhook; document.getElementById('mp-mode').value = db.mercadoPago.mode; document.getElementById('mp-public-key').value = db.mercadoPago.publicKey || ''; document.getElementById('mp-webhook-url').value = db.mercadoPago.webhookUrl; }
@@ -1738,21 +1803,25 @@
             };
             saveDB(); applySiteConfig(); if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {}); showToast('Site atualizado!');
         }
-        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3"><span class="min-w-0 break-words">${escapeHtml(w.name)} • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs shrink-0">Excluir</button></div>`).join(''); }
+        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span>${escapeHtml(w.name)} • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
         function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), position:'1º Ganhador', name:document.getElementById('win-name').value.trim(), number:document.getElementById('win-number').value.trim(), prize:document.getElementById('win-prize').value.trim(), date:document.getElementById('win-date').value.trim(), photo:document.getElementById('win-photo').value.trim() }; db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); }
         async function removeWinner(id) {
             if (!await abrirConfirmacao({ title: 'Remover ganhador?', message: 'Essa ação removerá o ganhador da lista pública.' })) return;
             db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(id).delete().catch(() => {});
         }
         function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
-        function startOfficialDraw() {
+        async function startOfficialDraw() {
             const raffleId = document.getElementById('draw-raffle-select').value, position = document.getElementById('draw-position-select').value, raffle = db.raffles.find(r => r.id === raffleId); if (!raffle) return;
             const pool = []; db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => (o.numbers || []).forEach(num => pool.push({ num, order: o })));
             if (!pool.length) return showToast('Nenhuma cota paga!', 'error');
-            const pick = pool[Math.floor(Math.random() * pool.length)], numStr = padNumber(pick.num, raffle.totalQuotas);
+            const pick = pool[secureRandomIndex(pool.length)], numStr = padNumber(pick.num, raffle.totalQuotas);
+            const tsIso = new Date().toISOString();
+            const auditPayload = `${raffleId}|${position}|${pool.length}|${numStr}|${pick.order.id}|${tsIso}`;
+            const auditHash = await sha256Hex(auditPayload);
             document.getElementById('draw-position-label').textContent = position; document.getElementById('draw-display-number').textContent = numStr;
             document.getElementById('draw-winner-info').textContent = `${pick.order.name} (${pick.order.phone})`;
-            lastDrawnResult = { position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '' };
+            document.getElementById('draw-audit-hash').textContent = `SHA-256: ${auditHash}`;
+            lastDrawnResult = { position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '', auditHash };
             const waBtn = document.getElementById('btn-whatsapp-winner');
             const digits = String(pick.order.phone || '').replace(/\D/g, '');
             if (digits) {
@@ -1761,7 +1830,7 @@
                 waBtn.classList.remove('hidden');
             } else waBtn.classList.add('hidden');
             document.getElementById('btn-save-winner').classList.remove('hidden');
-            recordAudit('SORTEIO', `${position} • ${raffle.title} • ${numStr}`);
+            recordAudit('SORTEIO', `${position} • ${raffle.title} • ${numStr} • SHA-256: ${auditHash.slice(0, 16)}...`);
         }
         function saveDrawnWinner() { if (!lastDrawnResult) return; const w = { id:'w'+Date.now(), ...lastDrawnResult }; db.winners.unshift(w); saveDB(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); showToast('Ganhador salvo!'); }
         function renderAdminAudit() { document.getElementById('admin-audit-table').innerHTML = (db.auditLogs || []).map(l => `<tr><td class="px-4 py-3 text-xs font-mono">${escapeHtml(l.at)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.actor)}</td><td class="px-4 py-3 text-xs font-bold text-brand">${escapeHtml(l.action)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.details)}</td></tr>`).join(''); }
