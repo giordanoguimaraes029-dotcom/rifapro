@@ -1061,22 +1061,17 @@
             try {
                 const res = await fetch('/api/criar-pix', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-    orderId,
-    total: newOrder.total,
-    amount: newOrder.total,
-    description: `${r.title} (${newOrder.numbers.length} cotas)`,
-    payer: {
-        name: newOrder.name,
-        email: newOrder.email || 'cliente@rifapro.com.br',
-        cpf: newOrder.cpf
-    }
-})
+                    body: JSON.stringify({ orderId, amount: newOrder.total, description: `${r.title} (${newOrder.numbers.length} cotas)`, payer: { name: newOrder.name, email: newOrder.email || 'cliente@rifapro.com.br', cpf: newOrder.cpf.replace(/\D/g, '') } })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Erro ao gerar PIX');
-                qrCode = data.qr_code || '';
-                qrBase64 = data.qr_code_base64 || '';
+                if (!res.ok) throw new Error(data.error || data.message || 'Erro ao gerar PIX');
+                const poi = data.point_of_interaction?.transaction_data || data.pix || {};
+                qrCode = data.qr_code || data.qrCode || data.pix_copia_e_cola || data.copia_e_cola || poi.qr_code || poi.qrCode || '';
+                qrBase64 = data.qr_code_base64 || data.qrCodeBase64 || data.qr_base64 || poi.qr_code_base64 || poi.qrCodeBase64 || '';
+                if (!qrCode && !qrBase64) {
+                    console.warn('Resposta /api/criar-pix sem QR Code:', data);
+                    throw new Error('API não retornou QR Code PIX');
+                }
             } catch (err) {
                 console.error('Erro PIX Mercado Pago:', err);
                 showToast('Erro ao gerar PIX: ' + err.message, 'error');
