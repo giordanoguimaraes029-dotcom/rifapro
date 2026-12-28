@@ -56,6 +56,7 @@
         .quota-available:hover { background-color: var(--brand-color-light); border-color: var(--brand-color); color: var(--brand-color); }
         .quota-selected { background-color: var(--brand-color) !important; color: #fff !important; border-color: var(--brand-color) !important; box-shadow: 0 4px 6px -1px var(--brand-color-light); }
         .quota-reserved { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; cursor: not-allowed; }
+        .quota-blocked { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; cursor: not-allowed; }
         .quota-paid { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; cursor: not-allowed; text-decoration: line-through; opacity: 0.75; }
         .quota-prize-badge { box-shadow: inset 0 0 0 2px #f59e0b; }
         .quota-highlight { animation: quotaFlash 0.9s ease-in-out 2; }
@@ -326,6 +327,7 @@
                 <button onclick="showAdminTab('appearance')" data-tab="appearance" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="palette" class="w-4 h-4"></i> Editar Todo o Site</button>
                 <button onclick="showAdminTab('winners')" data-tab="winners" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="trophy" class="w-4 h-4"></i> Ganhadores</button>
                 <button onclick="showAdminTab('draw')" data-tab="draw" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="dices" class="w-4 h-4 text-amber-400"></i> Realizar Sorteio</button>
+                <button onclick="showAdminTab('audit')" data-tab="audit" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition"><i data-lucide="history" class="w-4 h-4 text-sky-400"></i> Auditoria</button>
             </nav>
             <div class="p-4 border-t border-slate-800">
                 <button onclick="switchToPublic()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition">
@@ -359,6 +361,7 @@
                 <button onclick="showAdminTab('appearance'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Editar Todo o Site</button>
                 <button onclick="showAdminTab('winners'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Ganhadores</button>
                 <button onclick="showAdminTab('draw'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Realizar Sorteio</button>
+                <button onclick="showAdminTab('audit'); toggleMobileAdminMenu()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Auditoria</button>
             </div>
 
             <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" id="admin-content">
@@ -395,6 +398,7 @@
                             <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="zap" class="w-5 h-5 text-amber-500"></i> Ações Rápidas</h3>
                             <div class="space-y-3">
                                 <button onclick="showAdminTab('raffles'); openRaffleEditor()" class="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="plus" class="w-4 h-4"></i> Nova Rifa</button>
+                                <button onclick="showAdminTab('orders'); openManualOrderModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="user-plus" class="w-4 h-4"></i> Pedido Manual / Cortesia</button>
                                 <button onclick="showAdminTab('draw')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="dices" class="w-4 h-4"></i> Realizar Sorteio</button>
                                 <button onclick="showAdminTab('mercadopago')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"><i data-lucide="settings" class="w-4 h-4"></i> Configurar Mercado Pago</button>
                                 <button onclick="releaseExpiredOrdersNow()" class="w-full py-2.5 px-4 rounded-xl border border-amber-200 text-amber-700 hover:bg-amber-50 font-semibold text-xs flex items-center justify-center gap-2 transition"><i data-lucide="timer-off" class="w-3.5 h-3.5"></i> Liberar Reservas Expiradas Agora</button>
@@ -406,7 +410,7 @@
 
                 <div id="tab-raffles" class="admin-tab hidden space-y-6 fade-in">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div><h3 class="font-bold text-slate-900 text-lg">Suas Campanhas / Rifas</h3><p class="text-sm text-slate-500">Crie, edite valores, modo de escolha (grade ou aleatório), cotas e status.</p></div>
+                        <div><h3 class="font-bold text-slate-900 text-lg">Suas Campanhas / Rifas</h3><p class="text-sm text-slate-500">Crie, edite valores, modo de escolha (grade ou aleatório), TTL de reserva e cotas.</p></div>
                         <button onclick="openRaffleEditor()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm flex items-center gap-2 shadow-sm self-start"><i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Rifa</button>
                     </div>
                     <div id="admin-raffles-list" class="grid grid-cols-1 gap-4"></div>
@@ -416,11 +420,16 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3>
-                            <p class="text-sm text-slate-500">Filtre, busque compradores, cobre no WhatsApp ou exporte em CSV.</p>
+                            <p class="text-sm text-slate-500">Filtre, lance pedidos manuais/cortesias, cobre no WhatsApp ou exporte em CSV.</p>
                         </div>
-                        <button onclick="exportOrdersCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm self-start lg:self-auto">
-                            <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openManualOrderModal()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs flex items-center gap-2 shadow-sm">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i> Pedido Manual / Cortesia
+                            </button>
+                            <button onclick="exportOrdersCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm">
+                                <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
+                            </button>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <input type="text" id="admin-order-search" oninput="renderAdminOrders()" placeholder="Buscar nome, telefone, CPF ou ID..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand">
@@ -505,7 +514,6 @@
                             </div>
                         </div>
 
-                        <!-- FUNCIONALIDADES OPCIONAIS -->
                         <div class="pt-4 border-t border-slate-100 space-y-4">
                             <div>
                                 <h4 class="font-bold text-slate-900">Funcionalidades Opcionais (Ativar / Desativar)</h4>
@@ -609,17 +617,49 @@
                     <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm text-center">
                         <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4"><i data-lucide="dices" class="w-9 h-9"></i></div>
                         <h3 class="text-2xl font-black text-slate-900">Realizar Sorteio Oficial</h3>
-                        <p class="text-sm text-slate-500 mt-1">Sorteia apenas entre cotas <strong>PAGAS</strong>.</p>
-                        <div class="mt-6 max-w-md mx-auto"><select id="draw-raffle-select" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm"></select></div>
+                        <p class="text-sm text-slate-500 mt-1">Sorteia apenas entre cotas <strong>PAGAS</strong> (com suspense e suporte a reservas).</p>
+                        <div class="mt-6 max-w-md mx-auto flex flex-col sm:flex-row gap-2">
+                            <select id="draw-raffle-select" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm"></select>
+                            <select id="draw-position-select" class="px-3 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm">
+                                <option value="1º Ganhador">1º Ganhador</option>
+                                <option value="2º Reserva">2º Reserva</option>
+                                <option value="3º Reserva">3º Reserva</option>
+                            </select>
+                        </div>
                         <div class="my-8 p-8 rounded-3xl bg-slate-900 text-white shadow-inner">
-                            <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">Número Sorteado</p>
+                            <p id="draw-position-label" class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">1º Ganhador</p>
                             <div id="draw-display-number" class="text-6xl sm:text-7xl font-black tracking-widest text-emerald-400 font-mono">---</div>
                             <p id="draw-winner-info" class="text-sm text-slate-300 mt-4 font-medium min-h-[24px]"></p>
+                            <p id="draw-audit-hash" class="text-[11px] font-mono text-slate-500 mt-2"></p>
                         </div>
                         <div class="flex flex-wrap justify-center gap-3">
                             <button id="btn-start-draw" onclick="startOfficialDraw()" class="px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-lg transition flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5"></i> Girar Roleta & Sortear</button>
                             <a id="btn-whatsapp-winner" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Chamar no WhatsApp</a>
                             <button id="btn-save-winner" onclick="saveDrawnWinner()" class="hidden px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i> Salvar Ganhador</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-audit" class="admin-tab hidden space-y-5 fade-in max-w-5xl">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-lg">Log de Auditoria</h3>
+                            <p class="text-sm text-slate-500">Registro de aprovações, liberações, pedidos manuais, bloqueios e sorteios.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                    <tr>
+                                        <th class="px-4 py-3">Data/Hora</th>
+                                        <th class="px-4 py-3">Operador</th>
+                                        <th class="px-4 py-3">Ação</th>
+                                        <th class="px-4 py-3">Detalhes</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-audit-table" class="divide-y divide-slate-100"></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -701,6 +741,7 @@
                             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span> Livre</span>
                             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-brand"></span> Escolhido</span>
                             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-300"></span> Reservado</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-purple-200 border border-purple-300"></span> Bloqueado</span>
                             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-200 border border-sky-300"></span> Pago</span>
                             <span id="legend-prize" class="hidden items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 ring-2 ring-amber-500"></span> Premiada</span>
                         </div>
@@ -711,6 +752,7 @@
                             <input type="number" id="quota-search-input" min="1" placeholder="Buscar nº" onkeydown="if(event.key==='Enter'){event.preventDefault();findQuotaInGrid();}" class="w-20 text-xs font-bold focus:outline-none">
                             <button type="button" onclick="findQuotaInGrid()" class="text-[11px] font-bold text-brand hover:underline">Ir</button>
                         </div>
+                        <select id="grid-page-select" onchange="setGridPage(this.value)" class="hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold"></select>
                         <button onclick="selectRandomQuotas(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">🎲 +1</button>
                         <button onclick="selectRandomQuotas(5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+5</button>
                         <button onclick="selectRandomQuotas(10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-brand font-bold text-xs shadow-sm">+10</button>
@@ -747,6 +789,7 @@
                     <p class="font-bold text-slate-900" id="checkout-summary-raffle">Rifa</p>
                     <p class="text-xs text-slate-500 mt-1">Números: <span id="checkout-summary-numbers" class="font-mono font-bold text-slate-700"></span></p>
                     <p class="text-base font-black text-brand mt-1" id="checkout-summary-total">R$ 0,00</p>
+                    <p id="checkout-ttl-notice" class="text-[11px] text-amber-700 font-semibold mt-1.5">Reserva válida por 15 minutos. O número só fica garantido após a confirmação do PIX.</p>
                 </div>
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo *</label><input type="text" id="buy-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp *</label><input type="tel" id="buy-phone" oninput="maskPhone(this)" placeholder="(64) 99999-9999" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
@@ -881,9 +924,10 @@
             <form onsubmit="saveRaffle(event)" class="p-6 space-y-4">
                 <input type="hidden" id="edit-raffle-id">
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Título da Rifa *</label><input type="text" id="edit-raffle-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">Valor da Cota (R$) *</label><input type="number" step="0.01" min="0.01" id="edit-raffle-price" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">Total de Cotas *</label><input type="number" min="10" max="100000" id="edit-raffle-total" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Reserva (min)</label><input type="number" min="1" max="1440" id="edit-raffle-ttl" value="15" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -913,6 +957,65 @@
         </div>
     </div>
 
+    <!-- MODAL PEDIDO MANUAL / CORTESIA -->
+    <div id="modal-manual-order" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden fade-in my-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <h3 class="font-extrabold text-base">Pedido Manual / Cortesia</h3>
+                <button onclick="closeModal('modal-manual-order')" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="createManualOrder(event)" class="p-6 space-y-4">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Campanha *</label><select id="manual-raffle-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Nome do Participante *</label><input type="text" id="manual-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp</label><input type="tel" id="manual-phone" oninput="maskPhone(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">CPF</label><input type="text" id="manual-cpf" oninput="maskCPF(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Status Inicial</label>
+                        <select id="manual-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="pago">Pago (Confirmado)</option>
+                            <option value="pendente">Pendente (Reservado)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Números (ex: 7, 14, 21)</label><input type="text" id="manual-numbers" placeholder="Deixe vazio para sortear" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Qtd (se sortear)</label><input type="number" min="1" value="1" id="manual-qty" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></div>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="manual-courtesy" class="w-4 h-4 accent-blue-600 rounded"> Cortesia / Brinde (valor R$ 0,00)
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-manual-order')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">Registrar Pedido</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL MAPA RÁPIDO / BLOQUEIO DE COTAS -->
+    <div id="modal-quota-manager" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden fade-in my-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <h3 id="qm-title" class="font-extrabold text-base truncate">Gestão de Cotas</h3>
+                <button onclick="closeModal('modal-quota-manager')" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex gap-2">
+                    <input type="number" id="qm-number-input" min="1" placeholder="Número da cota (ex: 77)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                    <button type="button" onclick="inspectQuota()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Consultar</button>
+                </div>
+                <div id="qm-result" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700">Digite um número para consultar o status ou bloquear/desbloquear.</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="toggleBlockQuota(true)" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">Bloquear / Reservar Cota</button>
+                    <button type="button" onclick="toggleBlockQuota(false)" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Desbloquear Cota</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyD8oGfeh_cMvZetVMJOXsrytpP82BJJFlg",
@@ -924,7 +1027,8 @@
             measurementId: "G-R0T1LLP3TJ"
         };
 
-        const RESERVATION_TTL_MS = 15 * 60 * 1000;
+        const DEFAULT_RESERVATION_MINUTES = 15;
+        const GRID_PAGE_SIZE = 500;
 
         let fbApp = null, fbAuth = null, fbDb = null, currentUser = null;
         let unsubscribeOrderListener = null;
@@ -963,7 +1067,7 @@
             }
         }
 
-        const DEFAULT_TERMS = `1. Participação: Ao reservar suas cotas, o participante tem 15 minutos para concluir o pagamento via PIX. Após esse prazo, os números não pagos podem ser liberados automaticamente.\n\n2. Confirmação: Os pedidos pagos via PIX são confirmados automaticamente pelo Mercado Pago. Guarde seu código do pedido para consulta em "Meus Números".\n\n3. Sorteio: O sorteio ocorre na data informada na campanha (ou assim que todas as cotas forem vendidas), considerando exclusivamente cotas PAGAS.\n\n4. Entrega do prêmio: O ganhador será contatado pelo WhatsApp cadastrado e receberá o prêmio em até 5 dias úteis após a confirmação dos dados.`;
+        const DEFAULT_TERMS = `1. Participação: Ao reservar suas cotas, o participante tem o prazo indicado na campanha para concluir o pagamento via PIX. Após esse prazo, os números não pagos podem ser liberados automaticamente.\n\n2. Confirmação: Os pedidos pagos via PIX são confirmados automaticamente pelo Mercado Pago. Guarde seu código do pedido para consulta em "Meus Números".\n\n3. Sorteio: O sorteio ocorre na data informada na campanha (ou assim que todas as cotas forem vendidas), considerando exclusivamente cotas PAGAS.\n\n4. Entrega do prêmio: O ganhador será contatado pelo WhatsApp cadastrado e receberá o prêmio em até 5 dias úteis após a confirmação dos dados.`;
 
         const DEFAULT_DATA = {
             config: {
@@ -989,16 +1093,17 @@
             },
             mercadoPago: { autoWebhook: true, mode: "production", publicKey: "", webhookUrl: "https://rifapro-psi.vercel.app/api/webhook-mp" },
             raffles: [
-                { id: "r1", title: "Honda CB 300F Twister 0km + Tanque Cheio", price: 19.90, totalQuotas: 100, selectionMode: "grid", status: "ativa", drawDate: "28/02/2027", image: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80", description: "Concorra a uma Honda CB 300F Twister 0km com documentação paga." },
-                { id: "r2", title: "Mega Ação 10.000 Cotas — R$ 50.000 no PIX", price: 1.50, totalQuotas: 10000, selectionMode: "random", status: "ativa", drawDate: "15/03/2027", image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=900&q=80", description: "Campanha de alto volume com distribuição aleatória automática de cotas livres." }
+                { id: "r1", title: "Honda CB 300F Twister 0km + Tanque Cheio", price: 19.90, totalQuotas: 100, reservationMinutes: 15, blockedQuotas: [], selectionMode: "grid", status: "ativa", drawDate: "28/02/2027", image: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80", description: "Concorra a uma Honda CB 300F Twister 0km com documentação paga." },
+                { id: "r2", title: "Mega Ação 10.000 Cotas — R$ 50.000 no PIX", price: 1.50, totalQuotas: 10000, reservationMinutes: 15, blockedQuotas: [], selectionMode: "random", status: "ativa", drawDate: "15/03/2027", image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=900&q=80", description: "Campanha de alto volume com distribuição aleatória automática de cotas livres." }
             ],
             orders: [],
-            winners: []
+            winners: [],
+            auditLogs: []
         };
 
         let db = loadDB();
-        let activeRaffleFilter = 'todas', currentRaffleId = null, selectedNumbers = [], activeOrderForPix = null, pixTimerInterval = null, lastDrawnResult = null;
-        let lastMyOrdersPool = [];
+        let activeRaffleFilter = 'todas', currentRaffleId = null, currentGridPage = 0, selectedNumbers = [], activeOrderForPix = null, pixTimerInterval = null, lastDrawnResult = null;
+        let lastMyOrdersPool = [], managingRaffleId = null;
 
         function loadDB() {
             try {
@@ -1011,12 +1116,29 @@
                     parsed.raffles = Array.isArray(parsed.raffles) ? parsed.raffles : DEFAULT_DATA.raffles;
                     parsed.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
                     parsed.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
+                    parsed.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
                     return parsed;
                 }
             } catch(e) {}
             return JSON.parse(JSON.stringify(DEFAULT_DATA));
         }
         function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
+
+        function recordAudit(action, details) {
+            const entry = {
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                at: new Date().toLocaleString('pt-BR'),
+                ts: Date.now(),
+                actor: currentUser?.email || 'Admin',
+                action,
+                details
+            };
+            db.auditLogs = [entry, ...(db.auditLogs || [])].slice(0, 200);
+            saveDB();
+            if (fbDb && currentUser) {
+                fbDb.collection('audit_logs').doc(entry.id).set(entry).catch(() => {});
+            }
+        }
 
         function abrirConfirmacao({ title = 'Confirmar ação', message = 'Tem certeza que deseja continuar?', confirmText = 'Confirmar', destructive = true } = {}) {
             return new Promise((resolve) => {
@@ -1174,7 +1296,6 @@
 
         function renderOptionalSections() {
             const f = db.config.features || {};
-
             const prizeSec = document.getElementById('section-prize-quotas');
             if (f.prizeQuotasEnabled && Array.isArray(f.prizeQuotaNumbers) && f.prizeQuotaNumbers.length) {
                 prizeSec.classList.remove('hidden');
@@ -1217,19 +1338,25 @@
 
         function getRaffleStats(raffleId) {
             const raffle = db.raffles.find(r => r.id === raffleId);
-            if (!raffle) return { paid: [], reserved: [], soldPercent: 0 };
+            if (!raffle) return { paid: [], reserved: [], blocked: [], soldPercent: 0 };
             const paid = [], reserved = [];
+            const blocked = Array.isArray(raffle.blockedQuotas) ? raffle.blockedQuotas.map(Number) : [];
             db.orders.filter(o => o.raffleId === raffleId).forEach(o => {
                 if (o.status === 'pago') paid.push(...(o.numbers || []));
                 else if (o.status === 'pendente') reserved.push(...(o.numbers || []));
             });
-            const unique = new Set([...paid, ...reserved]);
-            return { paid: [...new Set(paid)], reserved: [...new Set(reserved)], soldPercent: Math.min(100, Math.round((unique.size / raffle.totalQuotas) * 100)) };
+            const unique = new Set([...paid, ...reserved, ...blocked]);
+            return {
+                paid: [...new Set(paid)],
+                reserved: [...new Set(reserved)],
+                blocked: [...new Set(blocked)],
+                soldPercent: Math.min(100, Math.round((unique.size / raffle.totalQuotas) * 100))
+            };
         }
 
         function getAvailableQuotas(raffle) {
             const stats = getRaffleStats(raffle.id);
-            const blocked = new Set([...stats.paid, ...stats.reserved]);
+            const blocked = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]);
             const list = [];
             for (let i = 1; i <= raffle.totalQuotas; i++) if (!blocked.has(i)) list.push(i);
             return list;
@@ -1274,7 +1401,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
                     <img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/2563eb?text=G')}" class="w-16 h-16 rounded-2xl object-cover border-2 border-brand">
                     <div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase mb-1">Cota ${escapeHtml(w.number)}</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase mb-1">${escapeHtml(w.position || 'Ganhador')} • ${escapeHtml(w.number)}</span>
                         <h4 class="font-bold text-slate-900">${escapeHtml(w.name)}</h4>
                         <p class="text-xs font-semibold text-brand">${escapeHtml(w.prize)}</p>
                     </div>
@@ -1283,6 +1410,7 @@
 
         function openRaffleDetail(raffleId) {
             currentRaffleId = raffleId;
+            currentGridPage = 0;
             selectedNumbers = [];
             const r = db.raffles.find(x => x.id === raffleId);
             if (!r) return;
@@ -1322,10 +1450,35 @@
             } else {
                 document.getElementById('random-mode-panel').classList.add('hidden');
                 document.getElementById('grid-mode-panel').classList.remove('hidden');
+                setupGridPagination(r);
                 renderQuotasGrid();
             }
             updateSelectedSummary();
             openModal('modal-raffle-detail');
+        }
+
+        function setupGridPagination(r) {
+            const sel = document.getElementById('grid-page-select');
+            const totalPages = Math.ceil(r.totalQuotas / GRID_PAGE_SIZE);
+            if (totalPages <= 1) {
+                sel.classList.add('hidden');
+                currentGridPage = 0;
+                return;
+            }
+            let opts = '';
+            for (let p = 0; p < totalPages; p++) {
+                const start = p * GRID_PAGE_SIZE + 1;
+                const end = Math.min(r.totalQuotas, (p + 1) * GRID_PAGE_SIZE);
+                opts += `<option value="${p}">${padNumber(start, r.totalQuotas)}–${padNumber(end, r.totalQuotas)}</option>`;
+            }
+            sel.innerHTML = opts;
+            sel.value = String(currentGridPage);
+            sel.classList.remove('hidden');
+        }
+
+        function setGridPage(page) {
+            currentGridPage = Math.max(0, parseInt(page, 10) || 0);
+            renderQuotasGrid();
         }
 
         function findQuotaInGrid() {
@@ -1335,6 +1488,13 @@
             if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) {
                 return showToast(`Digite um número entre 1 e ${r.totalQuotas}.`, 'error');
             }
+            const targetPage = Math.floor((num - 1) / GRID_PAGE_SIZE);
+            if (targetPage !== currentGridPage) {
+                currentGridPage = targetPage;
+                const sel = document.getElementById('grid-page-select');
+                if (sel) sel.value = String(currentGridPage);
+                renderQuotasGrid();
+            }
             const btn = document.getElementById(`quota-btn-${num}`);
             if (!btn) return;
             btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1342,6 +1502,7 @@
             setTimeout(() => btn.classList.remove('quota-highlight'), 1800);
             const stats = getRaffleStats(currentRaffleId);
             if (stats.paid.includes(num)) showToast(`O número ${padNumber(num, r.totalQuotas)} já está pago.`, 'info');
+            else if (stats.blocked.includes(num)) showToast(`O número ${padNumber(num, r.totalQuotas)} está bloqueado.`, 'info');
             else if (stats.reserved.includes(num)) showToast(`O número ${padNumber(num, r.totalQuotas)} está reservado.`, 'info');
             else if (!selectedNumbers.includes(num)) toggleQuota(num);
         }
@@ -1372,10 +1533,15 @@
             const stats = getRaffleStats(currentRaffleId);
             const f = db.config.features || {};
             const prizeSet = new Set(f.prizeQuotasEnabled ? (f.prizeQuotaNumbers || []).map(Number) : []);
+            const start = currentGridPage * GRID_PAGE_SIZE + 1;
+            const end = Math.min(r.totalQuotas, (currentGridPage + 1) * GRID_PAGE_SIZE);
             let html = '';
-            for (let i = 1; i <= r.totalQuotas; i++) {
-                const blocked = stats.paid.includes(i) || stats.reserved.includes(i);
-                const cls = stats.paid.includes(i) ? 'quota-paid' : stats.reserved.includes(i) ? 'quota-reserved' : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
+            for (let i = start; i <= end; i++) {
+                const blocked = stats.paid.includes(i) || stats.reserved.includes(i) || stats.blocked.includes(i);
+                const cls = stats.paid.includes(i) ? 'quota-paid'
+                    : stats.blocked.includes(i) ? 'quota-blocked'
+                    : stats.reserved.includes(i) ? 'quota-reserved'
+                    : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
                 const prizeCls = prizeSet.has(i) ? 'quota-prize-badge' : '';
                 html += `<button id="quota-btn-${i}" type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls} ${prizeCls}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
             }
@@ -1421,16 +1587,18 @@
         function openCheckoutModal() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
             if (!r) return;
+            const ttl = Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES);
             const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('checkout-summary-raffle').textContent = r.title;
             document.getElementById('checkout-summary-numbers').textContent = selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ');
             document.getElementById('checkout-summary-total').textContent = formatMoney(total) + (disc.active ? ` (${disc.pct}% desc.)` : '');
+            document.getElementById('checkout-ttl-notice').textContent = `Reserva válida por ${ttl} minutos. O número só fica garantido após a confirmação do PIX.`;
             closeModal('modal-raffle-detail');
             openModal('modal-checkout');
         }
 
         async function openPixForOrder(order) {
-            const r = db.raffles.find(x => x.id === order.raffleId) || { id: order.raffleId, title: order.raffleTitle || 'Campanha', totalQuotas: 100 };
+            const r = db.raffles.find(x => x.id === order.raffleId) || { id: order.raffleId, title: order.raffleTitle || 'Campanha', totalQuotas: 100, reservationMinutes: DEFAULT_RESERVATION_MINUTES };
             activeOrderForPix = order;
             document.getElementById('pix-waiting-state').classList.remove('hidden');
             document.getElementById('pix-paid-state').classList.add('hidden');
@@ -1483,7 +1651,8 @@
             closeModal('modal-my-orders');
             closeModal('modal-checkout');
             openModal('modal-pix');
-            const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : 900;
+            const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
+            const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : Math.floor(ttlMs / 1000);
             startPixTimer(order.id, remainingSec);
             listenOrderApproval(order.id, r);
         }
@@ -1504,9 +1673,10 @@
             btn.disabled = true;
             label.textContent = 'Reservando e gerando PIX...';
 
+            const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
             const { total } = computeOrderTotal(r, selectedNumbers.length);
             const orderId = generateOrderId();
-            const expiresAt = Date.now() + RESERVATION_TTL_MS;
+            const expiresAt = Date.now() + ttlMs;
             const newOrder = {
                 id: orderId, raffleId: r.id, raffleTitle: r.title,
                 name: document.getElementById('buy-name').value.trim(),
@@ -1576,6 +1746,7 @@
             const now = Date.now();
             const expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
             for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
+            if (expired.length) recordAudit('LIBERAR_EXPIRADOS', `${expired.length} reserva(s) expirada(s) liberada(s).`);
             showToast(expired.length ? `${expired.length} reserva(s) expirada(s) liberada(s)!` : 'Nenhuma reserva expirada encontrada.', 'info');
         }
 
@@ -1652,9 +1823,7 @@
                 }
             }
 
-            if (!queriedFirestore) {
-                pool = [...db.orders];
-            }
+            if (!queriedFirestore) pool = [...db.orders];
 
             const found = pool.filter(o =>
                 (o.name && o.name.toLowerCase().includes(raw)) ||
@@ -1726,6 +1895,7 @@
             if (tab === 'appearance') loadAppearanceForm();
             if (tab === 'winners') renderAdminWinners();
             if (tab === 'draw') loadDrawTab();
+            if (tab === 'audit') renderAdminAudit();
             lucide.createIcons();
         }
 
@@ -1742,8 +1912,9 @@
             document.getElementById('admin-raffles-list').innerHTML = db.raffles.map(r => `
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4">
                     <img src="${escapeHtml(r.image)}" class="w-28 h-20 rounded-xl object-cover">
-                    <div class="flex-1"><h4 class="font-bold text-slate-900">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">Modo: <strong>${(r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade'}</strong> • ${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div>
-                    <div class="flex gap-2">
+                    <div class="flex-1"><h4 class="font-bold text-slate-900">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">Modo: <strong>${(r.selectionMode || 'grid') === 'random' ? 'Aleatório' : 'Grade'}</strong> • TTL: <strong>${r.reservationMinutes || 15} min</strong> • ${formatMoney(r.price)} • ${r.totalQuotas} cotas</p></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openQuotaManager('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold">Cotas</button>
                         <button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button>
                         <button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button>
                     </div>
@@ -1757,6 +1928,7 @@
             document.getElementById('edit-raffle-title').value = r?.title || '';
             document.getElementById('edit-raffle-price').value = r?.price ?? 1.99;
             document.getElementById('edit-raffle-total').value = r?.totalQuotas ?? 100;
+            document.getElementById('edit-raffle-ttl').value = r?.reservationMinutes ?? DEFAULT_RESERVATION_MINUTES;
             document.getElementById('edit-raffle-selection-mode').value = r?.selectionMode || 'grid';
             document.getElementById('edit-raffle-status').value = r?.status || 'ativa';
             document.getElementById('edit-raffle-date').value = r?.drawDate || '20/03/2027';
@@ -1768,11 +1940,14 @@
         function saveRaffle(e) {
             e.preventDefault();
             const id = document.getElementById('edit-raffle-id').value;
+            const existing = id ? db.raffles.find(x => x.id === id) : null;
             const payload = {
                 id: id || 'r' + Date.now(),
                 title: document.getElementById('edit-raffle-title').value.trim(),
                 price: parseFloat(document.getElementById('edit-raffle-price').value),
                 totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10),
+                reservationMinutes: Math.max(1, parseInt(document.getElementById('edit-raffle-ttl').value, 10) || DEFAULT_RESERVATION_MINUTES),
+                blockedQuotas: existing?.blockedQuotas || [],
                 selectionMode: document.getElementById('edit-raffle-selection-mode').value,
                 status: document.getElementById('edit-raffle-status').value,
                 drawDate: document.getElementById('edit-raffle-date').value.trim(),
@@ -1782,6 +1957,7 @@
             const idx = db.raffles.findIndex(x => x.id === payload.id);
             if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
             saveDB();
+            recordAudit(existing ? 'EDITAR_RIFA' : 'CRIAR_RIFA', `${payload.title} (${payload.id})`);
             closeModal('modal-edit-raffle');
             renderAdminRaffles();
             renderRafflesGrid();
@@ -1789,10 +1965,7 @@
             if (fbDb) {
                 fbDb.collection('raffles').doc(payload.id).set(payload)
                     .then(() => showToast('Rifa salva no Firestore!'))
-                    .catch((err) => {
-                        console.error('Erro saveRaffle:', err);
-                        showToast(`Falha ao salvar no Firestore: ${err.code || err.message}`, 'error');
-                    });
+                    .catch((err) => showToast(`Falha ao salvar no Firestore: ${err.code || err.message}`, 'error'));
             } else {
                 showToast('Rifa salva localmente!');
             }
@@ -1807,12 +1980,135 @@
             });
             if (!ok) return;
             db.raffles = db.raffles.filter(x => x.id !== id); saveDB();
+            recordAudit('EXCLUIR_RIFA', `${r?.title || id} (${id})`);
             renderAdminRaffles(); renderRafflesGrid();
             if (fbDb) {
                 fbDb.collection('raffles').doc(id).delete()
                     .then(() => showToast('Rifa removida do Firestore.'))
                     .catch((err) => showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error'));
             }
+        }
+
+        // GESTÃO DE COTAS / BLOQUEIO
+        function openQuotaManager(raffleId) {
+            managingRaffleId = raffleId;
+            const r = db.raffles.find(x => x.id === raffleId);
+            document.getElementById('qm-title').textContent = `Cotas — ${r?.title || raffleId}`;
+            document.getElementById('qm-number-input').value = '';
+            document.getElementById('qm-result').textContent = 'Digite um número para consultar o status ou bloquear/desbloquear.';
+            openModal('modal-quota-manager');
+        }
+
+        function inspectQuota() {
+            const r = db.raffles.find(x => x.id === managingRaffleId);
+            if (!r) return;
+            const num = parseInt(document.getElementById('qm-number-input').value, 10);
+            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) {
+                return showToast(`Número inválido (1 a ${r.totalQuotas}).`, 'error');
+            }
+            const blocked = (r.blockedQuotas || []).includes(num);
+            const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
+            const el = document.getElementById('qm-result');
+            if (order) {
+                el.innerHTML = `<strong>Cota #${num}:</strong> ${order.status.toUpperCase()} — Pedido <code>${escapeHtml(order.id)}</code> (${escapeHtml(order.name)}, ${escapeHtml(order.phone || '')})`;
+            } else if (blocked) {
+                el.innerHTML = `<strong>Cota #${num}:</strong> BLOQUEADA manualmente pelo admin.`;
+            } else {
+                el.innerHTML = `<strong>Cota #${num}:</strong> LIVRE para venda.`;
+            }
+        }
+
+        async function toggleBlockQuota(block) {
+            const r = db.raffles.find(x => x.id === managingRaffleId);
+            if (!r) return;
+            const num = parseInt(document.getElementById('qm-number-input').value, 10);
+            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) return showToast('Número inválido.', 'error');
+            const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
+            if (block && order) return showToast('Cota já vinculada a um pedido ativo.', 'error');
+
+            const set = new Set(r.blockedQuotas || []);
+            if (block) set.add(num); else set.delete(num);
+            r.blockedQuotas = [...set].sort((a,b) => a - b);
+            saveDB();
+            recordAudit(block ? 'BLOQUEAR_COTA' : 'DESBLOQUEAR_COTA', `${r.title} • Cota #${num}`);
+            if (fbDb) {
+                fbDb.collection('raffles').doc(r.id).set({ blockedQuotas: r.blockedQuotas }, { merge: true }).catch(() => {});
+            }
+            inspectQuota();
+            renderRafflesGrid();
+            showToast(block ? `Cota #${num} bloqueada.` : `Cota #${num} desbloqueada.`);
+        }
+
+        // PEDIDO MANUAL / CORTESIA
+        function openManualOrderModal() {
+            const sel = document.getElementById('manual-raffle-select');
+            sel.innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${formatMoney(r.price)})</option>`).join('');
+            openModal('modal-manual-order');
+        }
+
+        async function createManualOrder(e) {
+            e.preventDefault();
+            const raffleId = document.getElementById('manual-raffle-select').value;
+            const r = db.raffles.find(x => x.id === raffleId);
+            if (!r) return;
+            const name = document.getElementById('manual-name').value.trim();
+            const phone = document.getElementById('manual-phone').value.trim();
+            const cpf = document.getElementById('manual-cpf').value.trim();
+            const status = document.getElementById('manual-status').value;
+            const courtesy = document.getElementById('manual-courtesy').checked;
+            const rawNums = document.getElementById('manual-numbers').value.trim();
+
+            let numbers = [];
+            const stats = getRaffleStats(r.id);
+            const occupied = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]);
+
+            if (rawNums) {
+                numbers = [...new Set(rawNums.split(',').map(s => parseInt(s.trim(), 10)).filter(n => Number.isFinite(n) && n >= 1 && n <= r.totalQuotas))];
+                const conflict = numbers.find(n => occupied.has(n));
+                if (conflict) return showToast(`A cota #${conflict} já está ocupada ou bloqueada.`, 'error');
+            } else {
+                const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1);
+                const avail = getAvailableQuotas(r);
+                if (avail.length < qty) return showToast('Cotas insuficientes.', 'error');
+                for (let i = 0; i < qty; i++) numbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
+                numbers.sort((a,b) => a - b);
+            }
+            if (!numbers.length) return showToast('Informe ao menos uma cota.', 'error');
+
+            const orderId = generateOrderId();
+            const total = courtesy ? 0 : computeOrderTotal(r, numbers.length).total;
+            const order = {
+                id: orderId, raffleId: r.id, raffleTitle: r.title,
+                name, phone, cpf, email: '',
+                numbers, total, status,
+                origin: courtesy ? 'cortesia' : 'manual',
+                date: new Date().toLocaleString('pt-BR'),
+                createdAtMs: Date.now()
+            };
+
+            db.orders.unshift(order);
+            saveDB();
+            recordAudit(courtesy ? 'CORTESIA_MANUAL' : 'PEDIDO_MANUAL', `${orderId} • ${name} • ${numbers.length} cotas (${status})`);
+
+            if (fbDb) {
+                try {
+                    await fbDb.collection('orders').doc(orderId).set({ ...order, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    const batch = fbDb.batch();
+                    numbers.forEach(num => {
+                        batch.set(fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)), { orderId, status, origin: order.origin });
+                    });
+                    await batch.commit();
+                } catch (err) {
+                    showToast(`Salvo local; Firestore: ${err.code || err.message}`, 'info');
+                }
+            }
+
+            closeModal('modal-manual-order');
+            renderAdminOrders();
+            renderAdminDashboard();
+            renderRafflesGrid();
+            renderOptionalSections();
+            showToast(`Pedido ${orderId} registrado!`);
         }
 
         function populateAdminOrderRaffleFilter() {
@@ -1846,8 +2142,10 @@
             document.getElementById('admin-orders-table').innerHTML = list.length ? list.map(o => {
                 const phoneClean = (o.phone || '').replace(/\D/g, '');
                 const waPhone = phoneClean.length <= 11 ? '55' + phoneClean : phoneClean;
-                const waMsg = encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}". Caso precise de ajuda para concluir o PIX, estou à disposição!`);
-                const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold" title="Chamar no WhatsApp">WhatsApp</a>` : '';
+                const waMsg = o.status === 'pago'
+                    ? encodeURIComponent(`Olá ${o.name || ''}! Pagamento CONFIRMADO do pedido ${o.id} na campanha "${o.raffleTitle || ''}". Cotas: ${(o.numbers || []).join(', ')}. Boa sorte!`)
+                    : encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}". Caso precise de ajuda para concluir o PIX, estou à disposição!`);
+                const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold" title="WhatsApp">${o.status === 'pago' ? 'Comprovante' : 'Cobrar'}</a>` : '';
                 return `
                 <tr>
                     <td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td>
@@ -1884,6 +2182,7 @@
             a.download = `pedidos-rifapro-${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
             URL.revokeObjectURL(url);
+            recordAudit('EXPORTAR_CSV', `${list.length} pedido(s) exportado(s).`);
             showToast('CSV exportado com sucesso!');
         }
 
@@ -1901,6 +2200,7 @@
             }
             o.status = status;
             saveDB();
+            recordAudit(status === 'pago' ? 'APROVAR_PEDIDO' : 'LIBERAR_PEDIDO', `${id} (${o.name})`);
             if (fbDb) {
                 try {
                     await fbDb.collection('orders').doc(id).update({ status });
@@ -1933,6 +2233,7 @@
             if (!ok) return;
             db.orders = db.orders.filter(x => x.id !== id);
             saveDB();
+            recordAudit('EXCLUIR_PEDIDO', `${id} (${o?.name || ''})`);
             if (fbDb) {
                 try {
                     await fbDb.collection('orders').doc(id).delete();
@@ -1965,6 +2266,7 @@
             e.preventDefault();
             db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() };
             saveDB();
+            recordAudit('SALVAR_MP', `Modo: ${db.mercadoPago.mode}`);
             if (fbDb) {
                 fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true })
                     .then(() => showToast('Configurações do Mercado Pago salvas no Firestore!'))
@@ -2019,6 +2321,7 @@
             };
             saveDB();
             applySiteConfig();
+            recordAudit('SALVAR_SITE', db.config.siteName);
             if (fbDb) {
                 fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true })
                     .then(() => showToast('Site atualizado no Firestore!'))
@@ -2029,11 +2332,12 @@
         }
         function cfg(id) { return document.getElementById(id).value.trim(); }
 
-        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${escapeHtml(w.name)}</strong> • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
+        function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${escapeHtml(w.name)}</strong> • ${escapeHtml(w.position || 'Ganhador')} ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
         function addWinner(e) {
             e.preventDefault();
-            const w = { id:'w'+Date.now(), name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') };
+            const w = { id:'w'+Date.now(), position:'1º Ganhador', name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') };
             db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid();
+            recordAudit('ADD_GANHADOR', `${w.name} • ${w.number}`);
             if (fbDb) {
                 fbDb.collection('winners').doc(w.id).set(w)
                     .then(() => showToast('Ganhador salvo no Firestore!'))
@@ -2044,6 +2348,7 @@
             const ok = await abrirConfirmacao({ title: 'Remover ganhador?', message: 'Deseja remover este ganhador da página pública?', confirmText: 'Remover' });
             if (!ok) return;
             db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid();
+            recordAudit('DEL_GANHADOR', id);
             if (fbDb) {
                 fbDb.collection('winners').doc(id).delete()
                     .catch((err) => showToast(`Erro ao excluir ganhador: ${err.code || err.message}`, 'error'));
@@ -2053,23 +2358,46 @@
         function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         function startOfficialDraw() {
             const raffleId = document.getElementById('draw-raffle-select').value;
+            const position = document.getElementById('draw-position-select').value;
             const raffle = db.raffles.find(r => r.id === raffleId);
             if (!raffle) return;
             const pool = [];
             db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => (o.numbers || []).forEach(num => pool.push({ num, order: o })));
             if (!pool.length) return showToast('Nenhuma cota paga para sortear!', 'error');
-            const pick = pool[Math.floor(Math.random() * pool.length)];
-            const numStr = padNumber(pick.num, raffle.totalQuotas);
-            document.getElementById('draw-display-number').textContent = numStr;
-            document.getElementById('draw-winner-info').textContent = `${pick.order.name} (${pick.order.phone})`;
-            lastDrawnResult = { name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '' };
-            const phone = (pick.order.phone || '').replace(/\D/g, '');
-            const waBtn = document.getElementById('btn-whatsapp-winner');
-            if (phone) {
-                waBtn.href = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(`Parabéns ${pick.order.name}! Você ganhou "${raffle.title}" com o número ${numStr}!`)}`;
-                waBtn.classList.remove('hidden');
-            }
-            document.getElementById('btn-save-winner').classList.remove('hidden');
+
+            const btn = document.getElementById('btn-start-draw');
+            const display = document.getElementById('draw-display-number');
+            const info = document.getElementById('draw-winner-info');
+            const hashEl = document.getElementById('draw-audit-hash');
+            document.getElementById('draw-position-label').textContent = position;
+            btn.disabled = true;
+
+            let ticks = 0;
+            const spin = setInterval(() => {
+                const temp = pool[Math.floor(Math.random() * pool.length)];
+                display.textContent = padNumber(temp.num, raffle.totalQuotas);
+                ticks++;
+                if (ticks >= 18) {
+                    clearInterval(spin);
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
+                    const numStr = padNumber(pick.num, raffle.totalQuotas);
+                    const drawTs = Date.now();
+                    const auditCode = `DRAW-${raffleId}-${pick.num}-${drawTs.toString(36).toUpperCase()}`;
+                    display.textContent = numStr;
+                    info.textContent = `${pick.order.name} (${pick.order.phone})`;
+                    hashEl.textContent = `Auditoria: ${auditCode}`;
+                    lastDrawnResult = { position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '', auditCode };
+                    const phone = (pick.order.phone || '').replace(/\D/g, '');
+                    const waBtn = document.getElementById('btn-whatsapp-winner');
+                    if (phone) {
+                        waBtn.href = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(`Parabéns ${pick.order.name}! Você saiu como ${position} em "${raffle.title}" com o número ${numStr}!`)}`;
+                        waBtn.classList.remove('hidden');
+                    }
+                    document.getElementById('btn-save-winner').classList.remove('hidden');
+                    recordAudit('SORTEIO', `${position} • ${raffle.title} • Cota ${numStr} (${pick.order.name})`);
+                    btn.disabled = false;
+                }
+            }, 85);
         }
         function saveDrawnWinner() {
             if (!lastDrawnResult) return;
@@ -2080,6 +2408,18 @@
                     .then(() => showToast('Ganhador salvo no Firestore!'))
                     .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
             }
+        }
+
+        function renderAdminAudit() {
+            const logs = db.auditLogs || [];
+            document.getElementById('admin-audit-table').innerHTML = logs.length
+                ? logs.map(l => `<tr>
+                    <td class="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">${escapeHtml(l.at)}</td>
+                    <td class="px-4 py-3 text-xs font-semibold">${escapeHtml(l.actor)}</td>
+                    <td class="px-4 py-3 text-xs font-bold text-brand">${escapeHtml(l.action)}</td>
+                    <td class="px-4 py-3 text-xs text-slate-700">${escapeHtml(l.details)}</td>
+                </tr>`).join('')
+                : `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum registro de auditoria ainda.</td></tr>`;
         }
 
         function renderPublicAll() { renderRafflesGrid(); renderWinnersGrid(); renderOptionalSections(); lucide.createIcons(); }
