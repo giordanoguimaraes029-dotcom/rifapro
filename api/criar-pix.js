@@ -1,3 +1,6 @@
+// Rota Serverless da Vercel: POST /api/criar-pix
+// Valida o pedido pendente no Firestore, calcula o total e gera cobrança PIX no Mercado Pago.
+
 import admin from 'firebase-admin';
 
 function getFirebaseDb() {
@@ -33,6 +36,29 @@ function getFirebaseDb() {
     return admin.firestore();
 }
 
+function toMillis(value, fallbackMs) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (value && typeof value.toMillis === 'function') return value.toMillis();
+    if (value && typeof value._seconds === 'number') return value._seconds * 1000;
+    if (typeof value === 'string') {
+        const parsed = Date.parse(value);
+        if (Number.isFinite(parsed)) return parsed;
+    }
+    return fallbackMs;
+}
+
+function parseBody(rawBody) {
+    if (!rawBody) return {};
+    if (typeof rawBody === 'string') {
+        try {
+            return JSON.parse(rawBody);
+        } catch {
+            return {};
+        }
+    }
+    return rawBody;
+}
+
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -54,7 +80,7 @@ export default async function handler(req, res) {
             return res.status(500).json({ error: 'MP_ACCESS_TOKEN não configurado na Vercel' });
         }
 
-        const body = req.body || {};
+        const body = parseBody(req.body);
         const orderId = String(body.orderId || '').trim();
         if (!orderId) {
             return res.status(400).json({ error: 'orderId obrigatório' });
@@ -66,44 +92,56 @@ export default async function handler(req, res) {
             return res.status(404).json({ error: 'Pedido não encontrado no Firestore' });
         }
 
-        const order = orderSnap.data();
+        const order = orderSnap.data() || {};
         if (order.status !== 'pendente') {
             return res.status(409).json({ error: `Pedido já está ${order.status}` });
         }
 
         const nowMs = Date.now();
-        const expiresAtMs = Number(order.expiresAt || (nowMs + 15 * 60 * 1000));
+        const expiresAtMs = toMillis(order.expiresAt, nowMs + 15 * 60 * 1000);
         if (nowMs > expiresAtMs) {
             return res.status(410).json({ error: 'Reserva expirada' });
         }
 
-        const raffleSnap = await db.collection('raffles').doc(order.raffleId).get();
+        const raffleId = String(order.raffleId || '').trim();
+        if (!raffleId) {
+            return res.status(400).json({ error: 'Pedido sem campanha vinculada' });
+        }
+
+        const raffleSnap = await db.collection('raffles').doc(raffleId).get();
         if (!raffleSnap.exists) {
             return res.status(404).json({ error: 'Campanha não encontrada' });
         }
-        const raffle = raffleSnap.data();
+        const raffle = raffleSnap.data() || {};
 
         const cfgSnap = await db.collection('config').doc('site').get();
-        const features = cfgSnap.exists ? (cfgSnap.data()?.config?.features || {}) : {};
+        const cfgData = cfgSnap.exists ? (cfgSnap.data() || {}) : {};
+        const features = cfgData?.config?.features || cfgData?.features || {};
 
         const quotasCount = Array.isArray(order.numbers) ? order.numbers.length : 0;
         if (quotasCount < 1) {
             return res.status(400).json({ error: 'Pedido sem cotas válidas' });
         }
 
-        let total = quotasCount * Number(raffle.price || 0);
+        const unitPrice = Number(raffle.price || 0);
+        let total = quotasCount * unitPrice;
         if (features.packageDiscountEnabled) {
             const min = Math.max(2, Number(features.packageDiscountMin || 10));
             const pct = Math.min(90, Math.max(0, Number(features.packageDiscountPct || 0)));
             if (quotasCount >= min && pct > 0) {
-                total = Number((total * ((100 - pct) / 100)).toFixed(2));
+                total = total * ((100 - pct) / 100);
             }
         }
         total = Number(total.toFixed(2));
 
+        if (!Number.isFinite(total) || total <= 0) {
+            return res.status(400).json({ error: 'Valor do pedido inválido para geração de PIX' });
+        }
+
         if (order.mpPaymentId && order.pixQrCode) {
             return res.status(200).json({
                 paymentId: order.mpPaymentId,
+                total: Number(order.total || total),
                 qrCode: order.pixQrCode,
                 qrCodeBase64: order.pixQrBase64 || '',
                 status: 'pending',
@@ -117,13 +155,13 @@ export default async function handler(req, res) {
         const payerCpf = String(payerInput.cpf || body.cpf || order.cpf || '').replace(/\D/g, '');
 
         const host = req.headers['x-forwarded-host'] || req.headers.host;
-        const isLocal = !host || host.includes('localhost') || host.startsWith('127.0.0.1');
+        const isLocal = !host || String(host).includes('localhost') || String(host).startsWith('127.0.0.1');
         const notificationUrl = process.env.MP_WEBHOOK_URL || (isLocal ? undefined : `https://${host}/api/webhook-mp`);
         const expirationDate = new Date(expiresAtMs).toISOString();
 
         const payerPayload = {
             email: payerEmail,
-            first_name: payerName.split(' ')[0] || 'Cliente'
+            first_name: payerName.split(/\s+/)[0] || 'Cliente'
         };
         if (payerCpf.length === 11 || payerCpf.length === 14) {
             payerPayload.identification = {
@@ -132,9 +170,13 @@ export default async function handler(req, res) {
             };
         }
 
+        const description = String(
+            body.description || `${raffle.title || 'Rifa'} (${quotasCount} cotas)`
+        ).slice(0, 230);
+
         const mpPayload = {
             transaction_amount: total,
-            description: body.description || `${raffle.title} (${quotasCount} cotas)`,
+            description,
             payment_method_id: 'pix',
             external_reference: orderId,
             date_of_expiration: expirationDate,
@@ -144,21 +186,30 @@ export default async function handler(req, res) {
             mpPayload.notification_url = notificationUrl;
         }
 
+        const idempotencyKey = `${orderId}-${quotasCount}-${total.toFixed(2)}`;
+
         const response = await fetch('https://api.mercadopago.com/v1/payments', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${accessToken}`,
-                'X-Idempotency-Key': orderId
+                Authorization: `Bearer ${accessToken}`,
+                'X-Idempotency-Key': idempotencyKey
             },
             body: JSON.stringify(mpPayload)
         });
 
-        const data = await response.json();
+        const rawText = await response.text();
+        let data = {};
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            data = { message: rawText || 'Resposta inválida do Mercado Pago' };
+        }
+
         if (!response.ok) {
             return res.status(response.status).json({
                 error: data.message || 'Erro ao gerar PIX no Mercado Pago',
-                details: data
+                cause: data.cause || undefined
             });
         }
 
@@ -167,11 +218,13 @@ export default async function handler(req, res) {
             total,
             mpPaymentId: String(data.id),
             pixQrCode: txData.qr_code || '',
-            pixQrBase64: txData.qr_code_base64 || ''
+            pixQrBase64: txData.qr_code_base64 || '',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
         return res.status(200).json({
             paymentId: data.id,
+            total,
             qrCode: txData.qr_code || '',
             qrCodeBase64: txData.qr_code_base64 || '',
             status: data.status,
