@@ -677,7 +677,6 @@
                             <h4 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="shuffle" class="w-5 h-5 text-brand"></i> Escolha Aleatória (Surpresinha)</h4>
                             <p class="text-xs text-slate-500">Campanha configurada para sorteio automático de cotas disponíveis.</p>
                         </div>
-                        <span id="random-available-count" class="text-xs font-bold text-brand bg-blue-50 px-3 py-1 rounded-full">0 livres</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <button type="button" onclick="setRandomQuotaCount(5)" class="py-3 rounded-xl bg-white border border-slate-300 hover:border-brand font-bold text-sm">+5 cotas</button>
@@ -1319,7 +1318,6 @@
                 document.getElementById('random-mode-panel').classList.remove('hidden');
                 document.getElementById('grid-mode-panel').classList.add('hidden');
                 const avail = getAvailableQuotas(r);
-                document.getElementById('random-available-count').textContent = `${avail.length} livres`;
                 setRandomQuotaCount(Math.min(5, avail.length || 1));
             } else {
                 document.getElementById('random-mode-panel').classList.add('hidden');
