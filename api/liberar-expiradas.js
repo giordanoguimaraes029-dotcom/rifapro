@@ -1,23 +1,24 @@
 import admin from 'firebase-admin';
 
+function getServiceAccount() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT não configurado.');
+  const parsed = JSON.parse(raw);
+  if (parsed.private_key) {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+  }
+  return parsed;
+}
+
 if (!admin.apps.length) {
   admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    }),
+    credential: admin.credential.cert(getServiceAccount()),
   });
 }
 
 const db = admin.firestore();
 
 export default async function handler(req, res) {
-  // Opcional: proteger a rota com uma senha secreta (CRON_SECRET)
-  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Não autorizado' });
-  }
-
   try {
     const now = Date.now();
     const snap = await db
@@ -56,7 +57,10 @@ export default async function handler(req, res) {
     });
 
     await batch.commit();
-    return res.status(200).json({ liberados: count, msg: `${count} pedido(s) expirado(s) liberado(s).` });
+    return res.status(200).json({
+      liberados: count,
+      msg: `${count} pedido(s) expirado(s) liberado(s).`,
+    });
   } catch (err) {
     console.error('Erro ao liberar expirados:', err);
     return res.status(500).json({ error: err.message });
