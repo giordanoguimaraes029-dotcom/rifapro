@@ -1060,9 +1060,20 @@
             let qrCode = '', qrBase64 = '';
             try {
                 const res = await fetch('/api/criar-pix', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId, amount: newOrder.total, description: `${r.title} (${newOrder.numbers.length} cotas)`, payer: { name: newOrder.name, email: newOrder.email || 'cliente@rifapro.com.br', cpf: newOrder.cpf.replace(/\D/g, '') } })
-                });
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        orderId,
+        total: newOrder.total,
+        amount: newOrder.total,
+        description: `${r.title} (${newOrder.numbers.length} cotas)`,
+        payer: {
+            name: newOrder.name,
+            email: newOrder.email || 'cliente@rifapro.com.br',
+            cpf: newOrder.cpf.replace(/\D/g, '')
+        }
+    })
+});
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || data.message || 'Erro ao gerar PIX');
                 const poi = data.point_of_interaction?.transaction_data || data.pix || {};
