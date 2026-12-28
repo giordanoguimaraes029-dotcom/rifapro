@@ -119,9 +119,9 @@
                 </div>
 
                 <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28 flex flex-col items-center text-center">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold uppercase tracking-wider text-blue-300 mb-5">
+                    <span id="hero-draw-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold uppercase tracking-wider text-blue-300 mb-5">
                         <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                        Sorteios pela Loteria Federal
+                        <span id="hero-draw-badge-text">Sorteios pela Loteria Federal</span>
                     </span>
                     <h1 id="hero-title" class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight max-w-4xl leading-tight">
                         Concorra a Carros, Motos e PIX na Conta!
@@ -152,7 +152,7 @@
                     </div>
                     <div class="flex items-center justify-center sm:justify-start gap-3">
                         <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="award" class="w-5 h-5"></i></div>
-                        <div><p class="font-bold text-sm text-slate-900">Loteria Federal</p><p class="text-xs text-slate-500">Sorteios transparentes</p></div>
+                        <div><p id="trust-draw-title" class="font-bold text-sm text-slate-900">Sorteio no Site</p><p id="trust-draw-subtitle" class="text-xs text-slate-500">Transparente e ao vivo</p></div>
                     </div>
                     <div class="flex items-center justify-center sm:justify-start gap-3">
                         <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"><i data-lucide="headphones" class="w-5 h-5"></i></div>
@@ -257,7 +257,7 @@
                             <span id="footer-logo-text" class="font-extrabold text-lg">RifaPro</span>
                         </div>
                         <p id="footer-legal-text" class="text-xs leading-relaxed text-slate-400">
-                            Plataforma de sorteios filantrópicos e promoções comerciais. Todos os sorteios são auditados e baseados nos resultados da Loteria Federal da Caixa Econômica Federal.
+                            Plataforma de sorteios e promoções comerciais com resultados transparentes e auditoria em tempo real.
                         </p>
                     </div>
                     <div>
@@ -480,6 +480,20 @@
                             <div>
                                 <h4 class="font-bold text-slate-900">Funcionalidades Opcionais (Ativar / Desativar)</h4>
                                 <p class="text-xs text-slate-500">Controle o que aparece no site público e no checkout.</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="font-semibold text-sm text-slate-900">Exibir Aviso de Loteria Federal</p>
+                                        <p class="text-xs text-slate-500">Desative para rifas menores com sorteio direto no sistema do site.</p>
+                                    </div>
+                                    <input type="checkbox" id="feat-federal-lottery-enabled" class="w-5 h-5 accent-blue-600 rounded cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Texto do Selo no Banner (quando ativo)</label>
+                                    <input type="text" id="feat-federal-lottery-text" placeholder="Sorteios pela Loteria Federal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                </div>
                             </div>
 
                             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
@@ -880,8 +894,10 @@
                 heroImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1600&q=80",
                 pixKey: "suporte@rifapro.com.br", pixName: "RIFAPRO OFICIAL",
                 whatsapp: "5564999999999", instagram: "@rifapro.oficial", email: "suporte@rifapro.com.br",
-                footerText: "Plataforma de sorteios filantrópicos e promoções comerciais. Todos os sorteios são auditados e baseados nos resultados da Loteria Federal da Caixa Econômica Federal.",
+                footerText: "Plataforma de sorteios e promoções comerciais com resultados transparentes e auditoria em tempo real.",
                 features: {
+                    federalLotteryEnabled: false,
+                    federalLotteryText: "Sorteios pela Loteria Federal",
                     rankingEnabled: false,
                     prizeQuotasEnabled: false,
                     prizeQuotaNumbers: [7, 21, 77],
@@ -967,6 +983,7 @@
 
         function applySiteConfig() {
             const c = db.config;
+            const f = c.features || {};
             document.title = `${c.siteName} - ${c.siteSlogan}`;
             ['site-logo-text', 'footer-logo-text', 'footer-copy-name'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = c.siteName; });
             document.getElementById('site-slogan-text').textContent = c.siteSlogan;
@@ -981,6 +998,21 @@
             document.getElementById('footer-whatsapp').textContent = c.whatsapp;
             document.getElementById('footer-whatsapp').href = wa;
             document.getElementById('header-support-link').href = wa;
+
+            const showFederal = !!f.federalLotteryEnabled;
+            const drawBadge = document.getElementById('hero-draw-badge');
+            const drawBadgeText = document.getElementById('hero-draw-badge-text');
+            if (drawBadge && drawBadgeText) {
+                drawBadge.classList.toggle('hidden', !showFederal);
+                drawBadgeText.textContent = f.federalLotteryText || 'Sorteios pela Loteria Federal';
+            }
+            const trustTitle = document.getElementById('trust-draw-title');
+            const trustSubtitle = document.getElementById('trust-draw-subtitle');
+            if (trustTitle && trustSubtitle) {
+                trustTitle.textContent = showFederal ? 'Loteria Federal' : 'Sorteio no Site';
+                trustSubtitle.textContent = showFederal ? 'Sorteios transparentes' : 'Transparente e ao vivo';
+            }
+
             applyBrandColor(c.brandColor);
             renderOptionalSections();
         }
@@ -1632,6 +1664,8 @@
                 const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText' };
                 document.getElementById(id).value = c[map[id]] || '';
             });
+            document.getElementById('feat-federal-lottery-enabled').checked = !!f.federalLotteryEnabled;
+            document.getElementById('feat-federal-lottery-text').value = f.federalLotteryText || 'Sorteios pela Loteria Federal';
             document.getElementById('feat-ranking-enabled').checked = !!f.rankingEnabled;
             document.getElementById('feat-prize-enabled').checked = !!f.prizeQuotasEnabled;
             document.getElementById('feat-prize-numbers').value = (f.prizeQuotaNumbers || []).join(', ');
@@ -1654,6 +1688,8 @@
                 pixKey: cfg('cfg-pix-key'), pixName: cfg('cfg-pix-name'), whatsapp: cfg('cfg-whatsapp'),
                 instagram: cfg('cfg-instagram'), email: cfg('cfg-email'), footerText: cfg('cfg-footer-text'),
                 features: {
+                    federalLotteryEnabled: document.getElementById('feat-federal-lottery-enabled').checked,
+                    federalLotteryText: document.getElementById('feat-federal-lottery-text').value.trim() || 'Sorteios pela Loteria Federal',
                     rankingEnabled: document.getElementById('feat-ranking-enabled').checked,
                     prizeQuotasEnabled: document.getElementById('feat-prize-enabled').checked,
                     prizeQuotaNumbers: prizeNums,
