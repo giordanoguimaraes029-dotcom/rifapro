@@ -551,12 +551,14 @@
 
                 <div id="tab-audit" class="admin-tab hidden space-y-5 fade-in max-w-5xl">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
-                                <tr><th class="px-4 py-3">Data/Hora</th><th class="px-4 py-3">Operador</th><th class="px-4 py-3">Ação</th><th class="px-4 py-3">Detalhes</th></tr>
-                            </thead>
-                            <tbody id="admin-audit-table" class="divide-y divide-slate-100"></tbody>
-                        </table>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                    <tr><th class="px-4 py-3">Data/Hora</th><th class="px-4 py-3">Operador</th><th class="px-4 py-3">Ação</th><th class="px-4 py-3">Detalhes</th></tr>
+                                </thead>
+                                <tbody id="admin-audit-table" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </main>
@@ -884,7 +886,7 @@
         const BUYER_PREFS_KEY = 'rifapro_buyer_prefs';
 
         let fbApp = null, fbAuth = null, fbDb = null, currentUser = null;
-        let unsubscribeOrderListener = null, unsubscribeConfigListener = null, unsubscribeRafflesListener = null, unsubscribeWinnersListener = null, unsubscribeAdminOrdersListener = null, unsubscribeRaffleCotasListener = null;
+        let unsubscribeOrderListener = null, unsubscribeConfigListener = null, unsubscribeRafflesListener = null, unsubscribeWinnersListener = null, unsubscribeAdminOrdersListener = null, unsubscribeAdminAuditListener = null, unsubscribeRaffleCotasListener = null;
 
         try {
             fbApp = firebase.initializeApp(firebaseConfig);
@@ -1001,10 +1003,24 @@
         function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
 
         function recordAudit(action, details) {
-            const entry = { id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), at: new Date().toLocaleString('pt-BR'), ts: Date.now(), actor: currentUser?.email || 'Admin', action, details };
+            const entry = {
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                at: new Date().toLocaleString('pt-BR'),
+                ts: Date.now(),
+                actor: currentUser?.email || 'Admin',
+                action,
+                details
+            };
             db.auditLogs = [entry, ...(db.auditLogs || [])].slice(0, 200);
             saveDB();
-            if (fbDb && currentUser) fbDb.collection('audit_logs').doc(entry.id).set(entry).catch(() => {});
+            if (fbDb && currentUser) {
+                fbDb.collection('audit_logs').doc(entry.id).set(entry).catch((err) => {
+                    console.warn('Erro ao gravar log no Firestore:', err);
+                });
+            }
+            if (!document.getElementById('admin-view').classList.contains('hidden')) {
+                renderAdminAudit();
+            }
         }
 
         function abrirConfirmacao({ title = 'Confirmar ação', message = 'Tem certeza?', confirmText = 'Confirmar' } = {}) {
@@ -1551,28 +1567,64 @@
         // ADMIN
         function switchToAdmin() {
             if (fbAuth && !currentUser) { openModal('modal-admin-login'); return; }
-            document.getElementById('public-view').classList.add('hidden'); document.getElementById('admin-view').classList.remove('hidden');
-            startAdminOrdersListener(); showAdminTab('dashboard');
+            document.getElementById('public-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            startAdminOrdersListener();
+            startAdminAuditListener();
+            showAdminTab('dashboard');
         }
         async function handleAdminLogin(e) {
             e.preventDefault();
-            try { await fbAuth.signInWithEmailAndPassword(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-password').value); closeModal('modal-admin-login'); switchToAdmin(); }
-            catch (err) { const el = document.getElementById('admin-login-error'); el.textContent = 'E-mail ou senha inválidos.'; el.classList.remove('hidden'); }
+            try {
+                await fbAuth.signInWithEmailAndPassword(
+                    document.getElementById('admin-login-email').value.trim(),
+                    document.getElementById('admin-login-password').value
+                );
+                closeModal('modal-admin-login');
+                switchToAdmin();
+            } catch (err) {
+                const el = document.getElementById('admin-login-error');
+                el.textContent = 'E-mail ou senha inválidos.';
+                el.classList.remove('hidden');
+            }
         }
         async function logoutAdmin() {
             if (unsubscribeAdminOrdersListener) { unsubscribeAdminOrdersListener(); unsubscribeAdminOrdersListener = null; }
+            if (unsubscribeAdminAuditListener) { unsubscribeAdminAuditListener(); unsubscribeAdminAuditListener = null; }
             try { if (fbAuth) await fbAuth.signOut(); } catch (e) {}
-            currentUser = null; switchToPublic();
+            currentUser = null;
+            switchToPublic();
         }
-        function switchToPublic() { document.getElementById('admin-view').classList.add('hidden'); document.getElementById('public-view').classList.remove('hidden'); applySiteConfig(); renderPublicAll(); }
+        function switchToPublic() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('public-view').classList.remove('hidden');
+            applySiteConfig();
+            renderPublicAll();
+        }
         function toggleMobileAdminMenu() { document.getElementById('mobile-admin-menu').classList.toggle('hidden'); }
 
         function startAdminOrdersListener() {
             if (!fbDb || !currentUser || unsubscribeAdminOrdersListener) return;
             unsubscribeAdminOrdersListener = fbDb.collection('orders').onSnapshot((snap) => {
                 db.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                saveDB(); renderAdminDashboard(); renderAdminOrders(); renderOptionalSections();
+                saveDB();
+                renderAdminDashboard();
+                renderAdminOrders();
+                renderOptionalSections();
             }, (err) => setFirebaseStatus(false, `Pedidos Admin: ${err.code || 'erro'}`));
+        }
+
+        function startAdminAuditListener() {
+            if (!fbDb || !currentUser || unsubscribeAdminAuditListener) return;
+            unsubscribeAdminAuditListener = fbDb.collection('audit_logs').limit(200).onSnapshot((snap) => {
+                db.auditLogs = snap.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                saveDB();
+                renderAdminAudit();
+            }, (err) => {
+                console.warn('Erro ao ouvir audit_logs:', err);
+            });
         }
 
         function showAdminTab(tab) {
@@ -1635,11 +1687,14 @@
             }
             const idx = db.raffles.findIndex(x => x.id === payload.id);
             if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
-            saveDB(); closeModal('modal-edit-raffle'); renderAdminRaffles(); renderRafflesGrid();
+            saveDB();
+            recordAudit(existing ? 'EDITAR_RIFA' : 'CRIAR_RIFA', `${payload.id} • ${payload.title}`);
+            closeModal('modal-edit-raffle'); renderAdminRaffles(); renderRafflesGrid();
             showToast('Rifa salva com sucesso!');
         }
         async function deleteRaffle(id) {
             if (!await abrirConfirmacao({ title: 'Excluir campanha?', message: 'Essa ação não pode ser desfeita.' })) return;
+            const target = db.raffles.find(x => x.id === id);
             if (fbDb) {
                 try {
                     await fbDb.collection('raffles').doc(id).delete();
@@ -1647,7 +1702,9 @@
                     return showToast(`Erro ao excluir no Firestore: ${err.message}`, 'error');
                 }
             }
-            db.raffles = db.raffles.filter(x => x.id !== id); saveDB(); renderAdminRaffles(); renderRafflesGrid();
+            db.raffles = db.raffles.filter(x => x.id !== id); saveDB();
+            recordAudit('EXCLUIR_RIFA', `${id} • ${target?.title || ''}`);
+            renderAdminRaffles(); renderRafflesGrid();
             showToast('Campanha excluída.');
         }
         function openQuotaManager(raffleId) { managingRaffleId = raffleId; openModal('modal-quota-manager'); }
@@ -1670,6 +1727,7 @@
                 }
             }
             r.blockedQuotas = updated; saveDB();
+            recordAudit(block ? 'BLOQUEAR_COTA' : 'DESBLOQUEAR_COTA', `${r.id} • Cota #${num}`);
             inspectQuota(); renderRafflesGrid();
         }
         function openManualOrderModal() { document.getElementById('manual-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); openModal('modal-manual-order'); }
@@ -1743,6 +1801,7 @@
                 }
             }
             o.status = status; saveDB();
+            recordAudit(status === 'pago' ? 'APROVAR_PEDIDO' : 'LIBERAR_PEDIDO', `${id} • ${o.name}`);
             renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
         }
         async function deleteOrder(id) {
@@ -1761,10 +1820,11 @@
                 }
             }
             db.orders = db.orders.filter(x => x.id !== id); saveDB();
+            recordAudit('EXCLUIR_PEDIDO', `${id} • ${o?.name || ''}`);
             renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid();
         }
         function loadMercadoPagoForm() { document.getElementById('mp-auto-webhook').checked = db.mercadoPago.autoWebhook; document.getElementById('mp-mode').value = db.mercadoPago.mode; document.getElementById('mp-public-key').value = db.mercadoPago.publicKey || ''; document.getElementById('mp-webhook-url').value = db.mercadoPago.webhookUrl; }
-        function saveMercadoPagoConfig(e) { e.preventDefault(); db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() }; saveDB(); if (fbDb) fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true }).catch(() => {}); showToast('Salvo!'); }
+        function saveMercadoPagoConfig(e) { e.preventDefault(); db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() }; saveDB(); if (fbDb) fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true }).catch(() => {}); recordAudit('CONFIG_MERCADOPAGO', `Modo: ${db.mercadoPago.mode}`); showToast('Salvo!'); }
         function loadAppearanceForm() {
             const c = db.config, f = c.features || {};
             const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText','cfg-terms-text':'termsText' };
@@ -1801,13 +1861,15 @@
                     packageDiscountPct: Number(g('feat-discount-pct')) || 0
                 }
             };
-            saveDB(); applySiteConfig(); if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {}); showToast('Site atualizado!');
+            saveDB(); applySiteConfig(); if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {}); recordAudit('EDITAR_SITE', db.config.siteName); showToast('Site atualizado!');
         }
         function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span>${escapeHtml(w.name)} • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
-        function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), position:'1º Ganhador', name:document.getElementById('win-name').value.trim(), number:document.getElementById('win-number').value.trim(), prize:document.getElementById('win-prize').value.trim(), date:document.getElementById('win-date').value.trim(), photo:document.getElementById('win-photo').value.trim() }; db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); }
+        function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), position:'1º Ganhador', name:document.getElementById('win-name').value.trim(), number:document.getElementById('win-number').value.trim(), prize:document.getElementById('win-prize').value.trim(), date:document.getElementById('win-date').value.trim(), photo:document.getElementById('win-photo').value.trim() }; db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); recordAudit('ADICIONAR_GANHADOR', `${w.name} • ${w.number}`); }
         async function removeWinner(id) {
             if (!await abrirConfirmacao({ title: 'Remover ganhador?', message: 'Essa ação removerá o ganhador da lista pública.' })) return;
+            const target = db.winners.find(w => w.id === id);
             db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(id).delete().catch(() => {});
+            recordAudit('REMOVER_GANHADOR', `${target?.name || id}`);
         }
         function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         async function startOfficialDraw() {
@@ -1832,8 +1894,22 @@
             document.getElementById('btn-save-winner').classList.remove('hidden');
             recordAudit('SORTEIO', `${position} • ${raffle.title} • ${numStr} • SHA-256: ${auditHash.slice(0, 16)}...`);
         }
-        function saveDrawnWinner() { if (!lastDrawnResult) return; const w = { id:'w'+Date.now(), ...lastDrawnResult }; db.winners.unshift(w); saveDB(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); showToast('Ganhador salvo!'); }
-        function renderAdminAudit() { document.getElementById('admin-audit-table').innerHTML = (db.auditLogs || []).map(l => `<tr><td class="px-4 py-3 text-xs font-mono">${escapeHtml(l.at)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.actor)}</td><td class="px-4 py-3 text-xs font-bold text-brand">${escapeHtml(l.action)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.details)}</td></tr>`).join(''); }
+        function saveDrawnWinner() {
+            if (!lastDrawnResult) return;
+            const w = { id:'w'+Date.now(), ...lastDrawnResult };
+            db.winners.unshift(w); saveDB(); renderWinnersGrid();
+            if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {});
+            recordAudit('SALVAR_GANHADOR_SORTEIO', `${w.name} • ${w.number}`);
+            showToast('Ganhador salvo!');
+        }
+        function renderAdminAudit() {
+            const tbody = document.getElementById('admin-audit-table');
+            if (!tbody) return;
+            const logs = db.auditLogs || [];
+            tbody.innerHTML = logs.length
+                ? logs.map(l => `<tr><td class="px-4 py-3 text-xs font-mono whitespace-nowrap">${escapeHtml(l.at)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.actor)}</td><td class="px-4 py-3 text-xs font-bold text-brand whitespace-nowrap">${escapeHtml(l.action)}</td><td class="px-4 py-3 text-xs">${escapeHtml(l.details)}</td></tr>`).join('')
+                : `<tr><td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400">Nenhum registro de auditoria ainda.</td></tr>`;
+        }
 
         function renderPublicAll() { renderRafflesGrid(); renderWinnersGrid(); renderOptionalSections(); lucide.createIcons(); }
 
@@ -1867,8 +1943,12 @@
             if (fbAuth) {
                 fbAuth.onAuthStateChanged(u => {
                     currentUser = u;
-                    if (u) startAdminOrdersListener();
-                    else if (!document.getElementById('admin-view').classList.contains('hidden')) switchToPublic();
+                    if (u) {
+                        startAdminOrdersListener();
+                        startAdminAuditListener();
+                    } else if (!document.getElementById('admin-view').classList.contains('hidden')) {
+                        switchToPublic();
+                    }
                 });
             }
             syncFromFirestore();
