@@ -8,13 +8,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>RifaPro - Sua Sorte Começa Aqui</title>
     <link rel="manifest" href="manifest.json">
-    <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons via CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Firebase SDKs (compat) via CDN -->
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -80,6 +76,15 @@
             position: fixed; bottom: 20px; right: 20px; z-index: 9999;
             display: flex; flex-direction: column; gap: 10px;
         }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #receipt-printable, #receipt-printable * { visibility: visible !important; }
+            #receipt-printable {
+                position: fixed; left: 0; top: 0; width: 100%;
+                background: #fff !important; padding: 24px !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
@@ -108,6 +113,7 @@
                         <i data-lucide="search" class="w-4 h-4"></i> Meus Números
                     </button>
                     <a href="#ganhadores" class="hover:text-brand transition">Ganhadores</a>
+                    <button onclick="openFaqModal()" class="hover:text-brand transition">FAQ</button>
                     <button onclick="openTermsModal()" class="hover:text-brand transition">Regulamento</button>
                     <a id="header-support-link" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-brand transition">Suporte</a>
                 </nav>
@@ -277,6 +283,7 @@
                             <li><a href="#campanhas" class="hover:text-white transition">Campanhas Ativas</a></li>
                             <li><button onclick="openMyOrdersModal()" class="hover:text-white transition">Meus Números</button></li>
                             <li><a href="#ganhadores" class="hover:text-white transition">Ganhadores</a></li>
+                            <li><button onclick="openFaqModal()" class="hover:text-white transition">Perguntas Frequentes (FAQ)</button></li>
                             <li><button onclick="openTermsModal()" class="hover:text-white transition">Regulamento & Termos</button></li>
                         </ul>
                     </div>
@@ -710,7 +717,6 @@
                     </div>
                 </div>
 
-                <!-- MODO ALEATÓRIO (RIFAS GRANDES) -->
                 <div id="random-mode-panel" class="hidden bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
@@ -733,7 +739,6 @@
                     <div id="random-preview-numbers" class="text-xs font-mono bg-white p-3 rounded-xl border border-slate-200 text-slate-700 break-words"></div>
                 </div>
 
-                <!-- MODO GRADE (ESCOLHA MANUAL) -->
                 <div id="grid-mode-panel" class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <h4 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="mouse-pointer-click" class="w-5 h-5 text-brand"></i> Escolha seus números</h4>
@@ -838,15 +843,22 @@
                 </div>
             </div>
             <div id="pix-paid-state" class="hidden p-8 space-y-4">
-                <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-12 h-12"></i></div>
-                <h4 class="text-2xl font-black text-slate-900">Pagamento Confirmado!</h4>
-                <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-left text-sm space-y-1">
-                    <p><strong>Pedido:</strong> <span id="receipt-order-id" class="font-mono"></span></p>
-                    <p><strong>Campanha:</strong> <span id="receipt-raffle"></span></p>
-                    <p><strong>Seus Números:</strong> <span id="receipt-numbers" class="font-mono font-bold text-emerald-700"></span></p>
-                    <p><strong>Valor Pago:</strong> <span id="receipt-total" class="font-bold"></span></p>
+                <div id="receipt-printable" class="space-y-4">
+                    <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-12 h-12"></i></div>
+                    <h4 class="text-2xl font-black text-slate-900">Pagamento Confirmado!</h4>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-left text-sm space-y-1">
+                        <p><strong>Pedido:</strong> <span id="receipt-order-id" class="font-mono"></span></p>
+                        <p><strong>Campanha:</strong> <span id="receipt-raffle"></span></p>
+                        <p><strong>Seus Números:</strong> <span id="receipt-numbers" class="font-mono font-bold text-emerald-700"></span></p>
+                        <p><strong>Valor Pago:</strong> <span id="receipt-total" class="font-bold"></span></p>
+                    </div>
                 </div>
-                <button onclick="closeModal('modal-pix')" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm">Concluir</button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Recibo
+                    </button>
+                    <button onclick="closeModal('modal-pix')" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm">Concluir</button>
+                </div>
             </div>
         </div>
     </div>
@@ -858,11 +870,30 @@
                 <button onclick="closeModal('modal-my-orders')" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                <p class="text-xs text-slate-500">Busque por <strong>CPF/telefone completo</strong> ou por <strong>Código do Pedido + últimos 4 dígitos</strong> do telefone/CPF.</p>
                 <div class="flex gap-2">
-                    <input type="text" id="search-order-input" onkeydown="if(event.key==='Enter')searchMyOrders()" placeholder="Nome, telefone ou CPF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    <input type="text" id="search-order-input" onkeydown="if(event.key==='Enter')searchMyOrders()" placeholder="Ex: PED-... 1234 ou CPF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                     <button onclick="searchMyOrders()" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm shrink-0">Buscar</button>
                 </div>
                 <div id="my-orders-results" class="space-y-3 pt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FAQ -->
+    <div id="modal-faq" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="help-circle" class="w-5 h-5 text-brand"></i> Perguntas Frequentes</h3>
+                <button onclick="closeModal('modal-faq')" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-600">
+                <div><p class="font-bold text-slate-900">Qual o prazo para pagar o PIX?</p><p class="mt-0.5">O prazo padrão é de 15 minutos (pode variar por campanha). Após expirar, os números voltam a ficar livres.</p></div>
+                <div><p class="font-bold text-slate-900">A confirmação é automática?</p><p class="mt-0.5">Sim, via webhook do Mercado Pago. Caso tenha feito o pagamento perto do vencimento, consulte em "Meus Números" ou chame no WhatsApp.</p></div>
+                <div><p class="font-bold text-slate-900">Como funciona o sorteio?</p><p class="mt-0.5">Considera apenas cotas com status PAGO, com registro de auditoria e opções de ganhador reserva.</p></div>
+            </div>
+            <div class="px-6 py-3 border-t border-slate-100 flex justify-end shrink-0">
+                <button onclick="closeModal('modal-faq')" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">Fechar</button>
             </div>
         </div>
     </div>
@@ -957,7 +988,6 @@
         </div>
     </div>
 
-    <!-- MODAL PEDIDO MANUAL / CORTESIA -->
     <div id="modal-manual-order" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden fade-in my-auto">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
@@ -995,7 +1025,6 @@
         </div>
     </div>
 
-    <!-- MODAL MAPA RÁPIDO / BLOQUEIO DE COTAS -->
     <div id="modal-quota-manager" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden fade-in my-auto">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
@@ -1043,11 +1072,8 @@
 
         function escapeHtml(value) {
             return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function generateOrderId() {
@@ -1080,15 +1106,10 @@
                 footerText: "Plataforma de sorteios e promoções comerciais com resultados transparentes e auditoria em tempo real.",
                 termsText: DEFAULT_TERMS,
                 features: {
-                    federalLotteryEnabled: false,
-                    federalLotteryText: "Sorteios pela Loteria Federal",
-                    rankingEnabled: false,
-                    prizeQuotasEnabled: false,
-                    prizeQuotaNumbers: [7, 21, 77],
+                    federalLotteryEnabled: false, federalLotteryText: "Sorteios pela Loteria Federal",
+                    rankingEnabled: false, prizeQuotasEnabled: false, prizeQuotaNumbers: [7, 21, 77],
                     prizeQuotaDescription: "Cotas premiadas com bônus instantâneo!",
-                    packageDiscountEnabled: false,
-                    packageDiscountMin: 10,
-                    packageDiscountPct: 10
+                    packageDiscountEnabled: false, packageDiscountMin: 10, packageDiscountPct: 10
                 }
             },
             mercadoPago: { autoWebhook: true, mode: "production", publicKey: "", webhookUrl: "https://rifapro-psi.vercel.app/api/webhook-mp" },
@@ -1096,9 +1117,7 @@
                 { id: "r1", title: "Honda CB 300F Twister 0km + Tanque Cheio", price: 19.90, totalQuotas: 100, reservationMinutes: 15, blockedQuotas: [], selectionMode: "grid", status: "ativa", drawDate: "28/02/2027", image: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80", description: "Concorra a uma Honda CB 300F Twister 0km com documentação paga." },
                 { id: "r2", title: "Mega Ação 10.000 Cotas — R$ 50.000 no PIX", price: 1.50, totalQuotas: 10000, reservationMinutes: 15, blockedQuotas: [], selectionMode: "random", status: "ativa", drawDate: "15/03/2027", image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=900&q=80", description: "Campanha de alto volume com distribuição aleatória automática de cotas livres." }
             ],
-            orders: [],
-            winners: [],
-            auditLogs: []
+            orders: [], winners: [], auditLogs: []
         };
 
         let db = loadDB();
@@ -1127,17 +1146,12 @@
         function recordAudit(action, details) {
             const entry = {
                 id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                at: new Date().toLocaleString('pt-BR'),
-                ts: Date.now(),
-                actor: currentUser?.email || 'Admin',
-                action,
-                details
+                at: new Date().toLocaleString('pt-BR'), ts: Date.now(),
+                actor: currentUser?.email || 'Admin', action, details
             };
             db.auditLogs = [entry, ...(db.auditLogs || [])].slice(0, 200);
             saveDB();
-            if (fbDb && currentUser) {
-                fbDb.collection('audit_logs').doc(entry.id).set(entry).catch(() => {});
-            }
+            if (fbDb && currentUser) fbDb.collection('audit_logs').doc(entry.id).set(entry).catch(() => {});
         }
 
         function abrirConfirmacao({ title = 'Confirmar ação', message = 'Tem certeza que deseja continuar?', confirmText = 'Confirmar', destructive = true } = {}) {
@@ -1146,46 +1160,29 @@
                 const okBtn = document.getElementById('confirm-ok-btn');
                 const cancelBtn = document.getElementById('confirm-cancel-btn');
                 const iconWrap = document.getElementById('confirm-icon-wrap');
-
                 document.getElementById('confirm-title').textContent = title;
                 document.getElementById('confirm-message').textContent = message;
                 okBtn.textContent = confirmText;
-                okBtn.className = destructive
-                    ? 'px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm'
-                    : 'px-5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm';
-                iconWrap.className = destructive
-                    ? 'w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0'
-                    : 'w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0';
-
+                okBtn.className = destructive ? 'px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm' : 'px-5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm';
+                iconWrap.className = destructive ? 'w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0' : 'w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0';
                 modal.classList.remove('hidden');
                 lucide.createIcons();
-
                 const cleanup = (result) => {
                     modal.classList.add('hidden');
-                    okBtn.removeEventListener('click', onOk);
-                    cancelBtn.removeEventListener('click', onCancel);
-                    modal.removeEventListener('click', onBackdrop);
-                    document.removeEventListener('keydown', onEsc);
+                    okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel);
+                    modal.removeEventListener('click', onBackdrop); document.removeEventListener('keydown', onEsc);
                     resolve(result);
                 };
-                const onOk = () => cleanup(true);
-                const onCancel = () => cleanup(false);
+                const onOk = () => cleanup(true), onCancel = () => cleanup(false);
                 const onBackdrop = (ev) => { if (ev.target === modal) cleanup(false); };
                 const onEsc = (ev) => { if (ev.key === 'Escape') cleanup(false); };
-
-                okBtn.addEventListener('click', onOk);
-                cancelBtn.addEventListener('click', onCancel);
-                modal.addEventListener('click', onBackdrop);
-                document.addEventListener('keydown', onEsc);
+                okBtn.addEventListener('click', onOk); cancelBtn.addEventListener('click', onCancel);
+                modal.addEventListener('click', onBackdrop); document.addEventListener('keydown', onEsc);
             });
         }
 
         async function resetDemoData() {
-            const ok = await abrirConfirmacao({
-                title: 'Restaurar dados de demonstração?',
-                message: 'Isso substituirá os dados salvos localmente neste navegador.',
-                confirmText: 'Restaurar'
-            });
+            const ok = await abrirConfirmacao({ title: 'Restaurar dados de demonstração?', message: 'Isso substituirá os dados salvos localmente neste navegador.', confirmText: 'Restaurar' });
             if (!ok) return;
             db = JSON.parse(JSON.stringify(DEFAULT_DATA));
             saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados locais restaurados!');
@@ -1211,21 +1208,16 @@
             setTimeout(() => el.remove(), 3500);
         }
 
-        function openTermsModal() {
-            document.getElementById('terms-modal-content').textContent = db.config.termsText || DEFAULT_TERMS;
-            openModal('modal-terms');
-        }
+        function openTermsModal() { document.getElementById('terms-modal-content').textContent = db.config.termsText || DEFAULT_TERMS; openModal('modal-terms'); }
+        function openFaqModal() { openModal('modal-faq'); }
 
         function shareCurrentRaffle() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
             if (!r) return;
             const url = window.location.href.split('#')[0] + '#campanhas';
             const text = `Participe da campanha "${r.title}" por apenas ${formatMoney(r.price)} a cota! Acesse: ${url}`;
-            if (navigator.share) {
-                navigator.share({ title: r.title, text, url }).catch(() => {});
-            } else {
-                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-            }
+            if (navigator.share) navigator.share({ title: r.title, text, url }).catch(() => {});
+            else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
         }
 
         function maskPhone(input) {
@@ -1259,8 +1251,7 @@
         }
 
         function applySiteConfig() {
-            const c = db.config;
-            const f = c.features || {};
+            const c = db.config, f = c.features || {};
             document.title = `${c.siteName} - ${c.siteSlogan}`;
             ['site-logo-text', 'footer-logo-text', 'footer-copy-name'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = c.siteName; });
             document.getElementById('site-slogan-text').textContent = c.siteSlogan;
@@ -1277,18 +1268,10 @@
             document.getElementById('header-support-link').href = wa;
 
             const showFederal = !!f.federalLotteryEnabled;
-            const drawBadge = document.getElementById('hero-draw-badge');
-            const drawBadgeText = document.getElementById('hero-draw-badge-text');
-            if (drawBadge && drawBadgeText) {
-                drawBadge.classList.toggle('hidden', !showFederal);
-                drawBadgeText.textContent = f.federalLotteryText || 'Sorteios pela Loteria Federal';
-            }
-            const trustTitle = document.getElementById('trust-draw-title');
-            const trustSubtitle = document.getElementById('trust-draw-subtitle');
-            if (trustTitle && trustSubtitle) {
-                trustTitle.textContent = showFederal ? 'Loteria Federal' : 'Sorteio no Site';
-                trustSubtitle.textContent = showFederal ? 'Sorteios transparentes' : 'Transparente e ao vivo';
-            }
+            document.getElementById('hero-draw-badge').classList.toggle('hidden', !showFederal);
+            document.getElementById('hero-draw-badge-text').textContent = f.federalLotteryText || 'Sorteios pela Loteria Federal';
+            document.getElementById('trust-draw-title').textContent = showFederal ? 'Loteria Federal' : 'Sorteio no Site';
+            document.getElementById('trust-draw-subtitle').textContent = showFederal ? 'Sorteios transparentes' : 'Transparente e ao vivo';
 
             applyBrandColor(c.brandColor);
             renderOptionalSections();
@@ -1300,12 +1283,8 @@
             if (f.prizeQuotasEnabled && Array.isArray(f.prizeQuotaNumbers) && f.prizeQuotaNumbers.length) {
                 prizeSec.classList.remove('hidden');
                 document.getElementById('prize-quotas-desc').textContent = f.prizeQuotaDescription || 'Cotas premiadas com bônus instantâneo!';
-                document.getElementById('prize-quotas-list').innerHTML = f.prizeQuotaNumbers.map(n =>
-                    `<span class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-mono font-black text-xs shadow-sm">#${escapeHtml(n)}</span>`
-                ).join('');
-            } else {
-                prizeSec.classList.add('hidden');
-            }
+                document.getElementById('prize-quotas-list').innerHTML = f.prizeQuotaNumbers.map(n => `<span class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-mono font-black text-xs shadow-sm">#${escapeHtml(n)}</span>`).join('');
+            } else prizeSec.classList.add('hidden');
 
             const rankSec = document.getElementById('section-ranking');
             if (f.rankingEnabled) {
@@ -1320,20 +1299,9 @@
                 if (top.length) {
                     rankSec.classList.remove('hidden');
                     const medals = ['🥇', '🥈', '🥉'];
-                    document.getElementById('ranking-list').innerHTML = top.map((p, idx) => `
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                            <div class="flex items-center gap-2.5">
-                                <span class="text-xl">${medals[idx] || '🏅'}</span>
-                                <span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name)}</span>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-brand/10 text-brand font-extrabold text-xs">${p.quotas} cotas</span>
-                        </div>`).join('');
-                } else {
-                    rankSec.classList.add('hidden');
-                }
-            } else {
-                rankSec.classList.add('hidden');
-            }
+                    document.getElementById('ranking-list').innerHTML = top.map((p, idx) => `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between"><div class="flex items-center gap-2.5"><span class="text-xl">${medals[idx] || '🏅'}</span><span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name)}</span></div><span class="px-2.5 py-1 rounded-lg bg-brand/10 text-brand font-extrabold text-xs">${p.quotas} cotas</span></div>`).join('');
+                } else rankSec.classList.add('hidden');
+            } else rankSec.classList.add('hidden');
         }
 
         function getRaffleStats(raffleId) {
@@ -1346,12 +1314,7 @@
                 else if (o.status === 'pendente') reserved.push(...(o.numbers || []));
             });
             const unique = new Set([...paid, ...reserved, ...blocked]);
-            return {
-                paid: [...new Set(paid)],
-                reserved: [...new Set(reserved)],
-                blocked: [...new Set(blocked)],
-                soldPercent: Math.min(100, Math.round((unique.size / raffle.totalQuotas) * 100))
-            };
+            return { paid: [...new Set(paid)], reserved: [...new Set(reserved)], blocked: [...new Set(blocked)], soldPercent: Math.min(100, Math.round((unique.size / raffle.totalQuotas) * 100)) };
         }
 
         function getAvailableQuotas(raffle) {
@@ -1409,15 +1372,10 @@
         }
 
         function openRaffleDetail(raffleId) {
-            currentRaffleId = raffleId;
-            currentGridPage = 0;
-            selectedNumbers = [];
+            currentRaffleId = raffleId; currentGridPage = 0; selectedNumbers = [];
             const r = db.raffles.find(x => x.id === raffleId);
             if (!r) return;
-            const stats = getRaffleStats(raffleId);
-            const mode = r.selectionMode || 'grid';
-            const f = db.config.features || {};
-
+            const stats = getRaffleStats(raffleId), mode = r.selectionMode || 'grid', f = db.config.features || {};
             document.getElementById('detail-title').textContent = r.title;
             document.getElementById('detail-image').src = r.image;
             document.getElementById('detail-price').textContent = formatMoney(r.price);
@@ -1426,22 +1384,16 @@
             document.getElementById('detail-progress-text').textContent = `${stats.soldPercent}%`;
             document.getElementById('detail-progress-bar').style.width = `${stats.soldPercent}%`;
             document.getElementById('detail-mode-badge').textContent = mode === 'random' ? 'Modo Aleatório' : 'Escolha na Grade';
-
             const discBanner = document.getElementById('detail-discount-banner');
             if (f.packageDiscountEnabled && Number(f.packageDiscountPct) > 0) {
                 discBanner.textContent = `Pacote promocional: ${f.packageDiscountPct}% OFF a partir de ${f.packageDiscountMin || 10} cotas!`;
                 discBanner.classList.remove('hidden');
-            } else {
-                discBanner.classList.add('hidden');
-            }
-
+            } else discBanner.classList.add('hidden');
             const legendPrize = document.getElementById('legend-prize');
             if (f.prizeQuotasEnabled) { legendPrize.classList.remove('hidden'); legendPrize.classList.add('flex'); }
             else { legendPrize.classList.add('hidden'); legendPrize.classList.remove('flex'); }
-
             const searchInp = document.getElementById('quota-search-input');
             if (searchInp) searchInp.value = '';
-
             if (mode === 'random') {
                 document.getElementById('random-mode-panel').classList.remove('hidden');
                 document.getElementById('grid-mode-panel').classList.add('hidden');
@@ -1460,34 +1412,21 @@
         function setupGridPagination(r) {
             const sel = document.getElementById('grid-page-select');
             const totalPages = Math.ceil(r.totalQuotas / GRID_PAGE_SIZE);
-            if (totalPages <= 1) {
-                sel.classList.add('hidden');
-                currentGridPage = 0;
-                return;
-            }
+            if (totalPages <= 1) { sel.classList.add('hidden'); currentGridPage = 0; return; }
             let opts = '';
             for (let p = 0; p < totalPages; p++) {
-                const start = p * GRID_PAGE_SIZE + 1;
-                const end = Math.min(r.totalQuotas, (p + 1) * GRID_PAGE_SIZE);
+                const start = p * GRID_PAGE_SIZE + 1, end = Math.min(r.totalQuotas, (p + 1) * GRID_PAGE_SIZE);
                 opts += `<option value="${p}">${padNumber(start, r.totalQuotas)}–${padNumber(end, r.totalQuotas)}</option>`;
             }
-            sel.innerHTML = opts;
-            sel.value = String(currentGridPage);
-            sel.classList.remove('hidden');
+            sel.innerHTML = opts; sel.value = String(currentGridPage); sel.classList.remove('hidden');
         }
-
-        function setGridPage(page) {
-            currentGridPage = Math.max(0, parseInt(page, 10) || 0);
-            renderQuotasGrid();
-        }
+        function setGridPage(page) { currentGridPage = Math.max(0, parseInt(page, 10) || 0); renderQuotasGrid(); }
 
         function findQuotaInGrid() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
             if (!r) return;
             const num = parseInt(document.getElementById('quota-search-input').value, 10);
-            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) {
-                return showToast(`Digite um número entre 1 e ${r.totalQuotas}.`, 'error');
-            }
+            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) return showToast(`Digite um número entre 1 e ${r.totalQuotas}.`, 'error');
             const targetPage = Math.floor((num - 1) / GRID_PAGE_SIZE);
             if (targetPage !== currentGridPage) {
                 currentGridPage = targetPage;
@@ -1513,16 +1452,10 @@
             const avail = getAvailableQuotas(r);
             const count = Math.max(0, Math.min(parseInt(qty, 10) || 0, avail.length));
             document.getElementById('random-qty-input').value = count;
-            const copy = [...avail];
-            selectedNumbers = [];
-            for (let i = 0; i < count; i++) {
-                const idx = Math.floor(Math.random() * copy.length);
-                selectedNumbers.push(copy.splice(idx, 1)[0]);
-            }
+            const copy = [...avail]; selectedNumbers = [];
+            for (let i = 0; i < count; i++) selectedNumbers.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
             selectedNumbers.sort((a,b) => a - b);
-            document.getElementById('random-preview-numbers').textContent = selectedNumbers.length
-                ? 'Cotas sorteadas: ' + selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ')
-                : 'Nenhuma cota disponível.';
+            document.getElementById('random-preview-numbers').textContent = selectedNumbers.length ? 'Cotas sorteadas: ' + selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ') : 'Nenhuma cota disponível.';
             updateSelectedSummary();
         }
         function rerollRandomQuotas() { setRandomQuotaCount(document.getElementById('random-qty-input').value); }
@@ -1530,41 +1463,26 @@
         function renderQuotasGrid() {
             const r = db.raffles.find(x => x.id === currentRaffleId);
             if (!r) return;
-            const stats = getRaffleStats(currentRaffleId);
-            const f = db.config.features || {};
+            const stats = getRaffleStats(currentRaffleId), f = db.config.features || {};
             const prizeSet = new Set(f.prizeQuotasEnabled ? (f.prizeQuotaNumbers || []).map(Number) : []);
-            const start = currentGridPage * GRID_PAGE_SIZE + 1;
-            const end = Math.min(r.totalQuotas, (currentGridPage + 1) * GRID_PAGE_SIZE);
+            const start = currentGridPage * GRID_PAGE_SIZE + 1, end = Math.min(r.totalQuotas, (currentGridPage + 1) * GRID_PAGE_SIZE);
             let html = '';
             for (let i = start; i <= end; i++) {
                 const blocked = stats.paid.includes(i) || stats.reserved.includes(i) || stats.blocked.includes(i);
-                const cls = stats.paid.includes(i) ? 'quota-paid'
-                    : stats.blocked.includes(i) ? 'quota-blocked'
-                    : stats.reserved.includes(i) ? 'quota-reserved'
-                    : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
-                const prizeCls = prizeSet.has(i) ? 'quota-prize-badge' : '';
-                html += `<button id="quota-btn-${i}" type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls} ${prizeCls}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
+                const cls = stats.paid.includes(i) ? 'quota-paid' : stats.blocked.includes(i) ? 'quota-blocked' : stats.reserved.includes(i) ? 'quota-reserved' : selectedNumbers.includes(i) ? 'quota-selected' : 'quota-available';
+                html += `<button id="quota-btn-${i}" type="button" class="quota-btn py-2 rounded-lg text-xs font-bold ${cls} ${prizeSet.has(i) ? 'quota-prize-badge' : ''}" ${blocked ? 'disabled' : ''} onclick="toggleQuota(${i})">${padNumber(i, r.totalQuotas)}</button>`;
             }
             document.getElementById('quotas-grid').innerHTML = html;
         }
 
-        function toggleQuota(num) {
-            selectedNumbers = selectedNumbers.includes(num) ? selectedNumbers.filter(n => n !== num) : [...selectedNumbers, num].sort((a,b) => a - b);
-            renderQuotasGrid();
-            updateSelectedSummary();
-        }
-
+        function toggleQuota(num) { selectedNumbers = selectedNumbers.includes(num) ? selectedNumbers.filter(n => n !== num) : [...selectedNumbers, num].sort((a,b) => a - b); renderQuotasGrid(); updateSelectedSummary(); }
         function selectRandomQuotas(qty) {
-            const r = db.raffles.find(x => x.id === currentRaffleId);
-            if (!r) return;
+            const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
             const avail = getAvailableQuotas(r).filter(n => !selectedNumbers.includes(n));
             const take = Math.min(qty, avail.length);
             for (let i = 0; i < take; i++) selectedNumbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
-            selectedNumbers.sort((a,b) => a - b);
-            renderQuotasGrid();
-            updateSelectedSummary();
+            selectedNumbers.sort((a,b) => a - b); renderQuotasGrid(); updateSelectedSummary();
         }
-
         function clearSelectedQuotas() { selectedNumbers = []; renderQuotasGrid(); updateSelectedSummary(); }
 
         function computeOrderTotal(raffle, count) {
@@ -1579,22 +1497,19 @@
             document.getElementById('selected-count').textContent = selectedNumbers.length;
             document.getElementById('selected-total-price').textContent = formatMoney(total);
             const tag = document.getElementById('selected-discount-tag');
-            if (disc.active) { tag.textContent = `-${disc.pct}% OFF`; tag.classList.remove('hidden'); }
-            else { tag.classList.add('hidden'); }
+            if (disc.active) { tag.textContent = `-${disc.pct}% OFF`; tag.classList.remove('hidden'); } else tag.classList.add('hidden');
             document.getElementById('btn-go-checkout').disabled = selectedNumbers.length === 0;
         }
 
         function openCheckoutModal() {
-            const r = db.raffles.find(x => x.id === currentRaffleId);
-            if (!r) return;
+            const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
             const ttl = Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES);
             const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('checkout-summary-raffle').textContent = r.title;
             document.getElementById('checkout-summary-numbers').textContent = selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ');
             document.getElementById('checkout-summary-total').textContent = formatMoney(total) + (disc.active ? ` (${disc.pct}% desc.)` : '');
             document.getElementById('checkout-ttl-notice').textContent = `Reserva válida por ${ttl} minutos. O número só fica garantido após a confirmação do PIX.`;
-            closeModal('modal-raffle-detail');
-            openModal('modal-checkout');
+            closeModal('modal-raffle-detail'); openModal('modal-checkout');
         }
 
         async function openPixForOrder(order) {
@@ -1603,27 +1518,15 @@
             document.getElementById('pix-waiting-state').classList.remove('hidden');
             document.getElementById('pix-paid-state').classList.add('hidden');
             document.getElementById('pix-amount').textContent = formatMoney(order.total);
-
-            let qrCode = order.pixQrCode || '';
-            let qrBase64 = order.pixQrBase64 || '';
-
+            let qrCode = order.pixQrCode || '', qrBase64 = order.pixQrBase64 || '';
             if (!qrCode && !qrBase64) {
                 try {
                     const res = await fetch('/api/criar-pix', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            orderId: order.id,
-                            raffleId: r.id,
-                            quotasCount: (order.numbers || []).length,
-                            total: order.total,
-                            amount: order.total,
+                            orderId: order.id, raffleId: r.id, quotasCount: (order.numbers || []).length,
                             description: `${r.title} (${(order.numbers || []).length} cotas)`,
-                            payer: {
-                                name: order.name,
-                                email: order.email || 'cliente@rifapro.com.br',
-                                cpf: (order.cpf || '').replace(/\D/g, '')
-                            }
+                            payer: { name: order.name, email: order.email || 'cliente@rifapro.com.br', cpf: (order.cpf || '').replace(/\D/g, '') }
                         })
                     });
                     const data = await res.json();
@@ -1638,19 +1541,13 @@
                     qrCode = db.config.pixKey || 'Verifique MP_ACCESS_TOKEN na Vercel.';
                 }
             }
-
-            const img = document.getElementById('pix-qr-img');
-            const svg = document.getElementById('pix-qr-svg');
+            const img = document.getElementById('pix-qr-img'), svg = document.getElementById('pix-qr-svg');
             if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
             else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
             document.getElementById('pix-copy-code').value = qrCode;
-
             const wa = (db.config.whatsapp || '').replace(/\D/g, '');
             document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${order.id} - ${formatMoney(order.total)}`)}`;
-
-            closeModal('modal-my-orders');
-            closeModal('modal-checkout');
-            openModal('modal-pix');
+            closeModal('modal-my-orders'); closeModal('modal-checkout'); openModal('modal-pix');
             const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
             const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : Math.floor(ttlMs / 1000);
             startPixTimer(order.id, remainingSec);
@@ -1666,85 +1563,55 @@
 
         async function createOrderAndShowPix(e) {
             e.preventDefault();
-            const r = db.raffles.find(x => x.id === currentRaffleId);
-            if (!r) return;
-            const btn = document.getElementById('btn-submit-pix');
-            const label = document.getElementById('btn-submit-pix-label');
-            btn.disabled = true;
-            label.textContent = 'Reservando e gerando PIX...';
-
+            const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
+            const btn = document.getElementById('btn-submit-pix'), label = document.getElementById('btn-submit-pix-label');
+            btn.disabled = true; label.textContent = 'Reservando e gerando PIX...';
             const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
             const { total } = computeOrderTotal(r, selectedNumbers.length);
-            const orderId = generateOrderId();
-            const expiresAt = Date.now() + ttlMs;
+            const orderId = generateOrderId(), expiresAt = Date.now() + ttlMs;
             const newOrder = {
                 id: orderId, raffleId: r.id, raffleTitle: r.title,
-                name: document.getElementById('buy-name').value.trim(),
-                phone: document.getElementById('buy-phone').value.trim(),
-                email: document.getElementById('buy-email').value.trim(),
-                cpf: document.getElementById('buy-cpf').value.trim(),
-                numbers: [...selectedNumbers], total,
-                status: 'pendente', date: new Date().toLocaleString('pt-BR'),
+                name: document.getElementById('buy-name').value.trim(), phone: document.getElementById('buy-phone').value.trim(),
+                email: document.getElementById('buy-email').value.trim(), cpf: document.getElementById('buy-cpf').value.trim(),
+                numbers: [...selectedNumbers], total, status: 'pendente', date: new Date().toLocaleString('pt-BR'),
                 createdAtMs: Date.now(), expiresAt
             };
-
             if (fbDb) {
                 try {
                     await fbDb.runTransaction(async (tx) => {
                         const orderRef = fbDb.collection('orders').doc(orderId);
-                        const lockRefs = newOrder.numbers.map(num =>
-                            fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num))
-                        );
+                        const lockRefs = newOrder.numbers.map(num => fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)));
                         for (const ref of lockRefs) {
                             const snap = await tx.get(ref);
-                            if (snap.exists) {
-                                throw new Error(`A cota ${ref.id} acabou de ser reservada por outra pessoa. Tente novamente!`);
-                            }
+                            if (snap.exists) throw new Error(`A cota ${ref.id} acabou de ser reservada por outra pessoa. Tente novamente!`);
                         }
                         tx.set(orderRef, { ...newOrder, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-                        for (const ref of lockRefs) {
-                            tx.set(ref, { orderId, status: 'pendente', expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-                        }
+                        for (const ref of lockRefs) tx.set(ref, { orderId, status: 'pendente', expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                     });
                 } catch (err) {
-                    console.error('Erro na transação Firestore:', err);
                     showToast(err.message || 'Erro ao reservar cotas no Firestore.', 'error');
-                    btn.disabled = false;
-                    label.textContent = 'Gerar PIX Mercado Pago';
-                    return;
+                    btn.disabled = false; label.textContent = 'Gerar PIX Mercado Pago'; return;
                 }
             }
-
-            db.orders.unshift(newOrder);
-            saveDB();
-            renderRafflesGrid();
-
+            db.orders.unshift(newOrder); saveDB(); renderRafflesGrid();
             await openPixForOrder(newOrder);
-            btn.disabled = false;
-            label.textContent = 'Gerar PIX Mercado Pago';
+            btn.disabled = false; label.textContent = 'Gerar PIX Mercado Pago';
         }
 
         async function expireOrderAndReleaseQuotas(orderId) {
-            const o = db.orders.find(x => x.id === orderId);
-            if (!o || o.status !== 'pendente') return;
-            o.status = 'cancelado';
-            saveDB();
+            const o = db.orders.find(x => x.id === orderId); if (!o || o.status !== 'pendente') return;
+            o.status = 'cancelado'; saveDB();
             if (fbDb) {
                 await fbDb.collection('orders').doc(orderId).update({ status: 'cancelado', expiredAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
                 const batch = fbDb.batch();
-                (o.numbers || []).forEach(num => {
-                    batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num)));
-                });
+                (o.numbers || []).forEach(num => batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num))));
                 await batch.commit().catch(() => {});
             }
-            renderRafflesGrid();
-            renderAdminOrders();
-            renderAdminDashboard();
+            renderRafflesGrid(); renderAdminOrders(); renderAdminDashboard();
         }
 
         async function releaseExpiredOrdersNow() {
-            const now = Date.now();
-            const expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
+            const now = Date.now(), expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
             for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
             if (expired.length) recordAudit('LIBERAR_EXPIRADOS', `${expired.length} reserva(s) expirada(s) liberada(s).`);
             showToast(expired.length ? `${expired.length} reserva(s) expirada(s) liberada(s)!` : 'Nenhuma reserva expirada encontrada.', 'info');
@@ -1757,8 +1624,7 @@
                 if (!snap.exists) return;
                 const data = snap.data();
                 if (data.status === 'pago') {
-                    const local = db.orders.find(o => o.id === orderId);
-                    if (local) local.status = 'pago';
+                    const local = db.orders.find(o => o.id === orderId); if (local) local.status = 'pago';
                     saveDB();
                     if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
                     document.getElementById('pix-waiting-state').classList.add('hidden');
@@ -1767,117 +1633,96 @@
                     document.getElementById('receipt-raffle').textContent = raffle.title;
                     document.getElementById('receipt-numbers').textContent = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas)).join(', ');
                     document.getElementById('receipt-total').textContent = formatMoney(data.total);
-                    renderRafflesGrid();
-                    renderOptionalSections();
+                    renderRafflesGrid(); renderOptionalSections();
                 }
             });
         }
 
         function startPixTimer(orderId, seconds) {
             if (pixTimerInterval) clearInterval(pixTimerInterval);
-            let rem = seconds;
-            const display = document.getElementById('pix-timer');
+            let rem = seconds; const display = document.getElementById('pix-timer');
             pixTimerInterval = setInterval(async () => {
                 rem--;
                 if (rem <= 0) {
-                    clearInterval(pixTimerInterval);
-                    pixTimerInterval = null;
-                    display.textContent = '00:00';
+                    clearInterval(pixTimerInterval); pixTimerInterval = null; display.textContent = '00:00';
                     await expireOrderAndReleaseQuotas(orderId);
                     showToast('Tempo esgotado: cotas liberadas automaticamente.', 'info');
-                    closeModal('modal-pix');
-                    return;
+                    closeModal('modal-pix'); return;
                 }
                 display.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
             }, 1000);
         }
 
         function openMyOrdersModal() { document.getElementById('my-orders-results').innerHTML = ''; openModal('modal-my-orders'); }
+
         async function searchMyOrders() {
             const raw = document.getElementById('search-order-input').value.trim().toLowerCase();
-            const q = raw.replace(/\D/g, '');
             if (!raw) return;
+            const tokens = raw.split(/\s+/);
+            const orderCodeToken = tokens.find(t => t.startsWith('ped-'));
+            const qDigits = raw.replace(/\D/g, '');
 
             let pool = [];
             let queriedFirestore = false;
-
             if (fbDb) {
                 try {
                     const docsMap = new Map();
                     const queries = [];
-                    if (q.length >= 11) {
-                        queries.push(fbDb.collection('orders').where('cpf', '==', maskCPFValue(q)).limit(25).get());
-                        queries.push(fbDb.collection('orders').where('phone', '==', maskPhoneValue(q)).limit(25).get());
+                    if (orderCodeToken) {
+                        queries.push(fbDb.collection('orders').doc(orderCodeToken.toUpperCase()).get().then(d => d.exists ? [d] : []));
                     }
-                    if (!q) {
-                        queries.push(fbDb.collection('orders').where('name', '>=', raw).where('name', '<=', raw + '\uf8ff').limit(25).get());
+                    if (qDigits.length >= 11) {
+                        queries.push(fbDb.collection('orders').where('cpf', '==', maskCPFValue(qDigits)).limit(25).get().then(s => s.docs));
+                        queries.push(fbDb.collection('orders').where('phone', '==', maskPhoneValue(qDigits)).limit(25).get().then(s => s.docs));
                     }
                     if (queries.length) {
-                        const snaps = await Promise.all(queries);
-                        snaps.forEach(snap => snap.docs.forEach(d => docsMap.set(d.id, { id: d.id, ...d.data() })));
+                        const results = await Promise.all(queries);
+                        results.flat().forEach(d => docsMap.set(d.id, { id: d.id, ...d.data() }));
                         pool = [...docsMap.values()];
                         queriedFirestore = true;
                     }
-                } catch (e) {
-                    queriedFirestore = false;
-                }
+                } catch (e) { queriedFirestore = false; }
             }
-
             if (!queriedFirestore) pool = [...db.orders];
 
-            const found = pool.filter(o =>
-                (o.name && o.name.toLowerCase().includes(raw)) ||
-                (q && o.phone?.replace(/\D/g,'').includes(q)) ||
-                (q && o.cpf?.replace(/\D/g,'').includes(q))
-            );
+            const found = pool.filter(o => {
+                const phoneDigits = (o.phone || '').replace(/\D/g, '');
+                const cpfDigits = (o.cpf || '').replace(/\D/g, '');
+                if (orderCodeToken) {
+                    const matchId = (o.id || '').toLowerCase() === orderCodeToken;
+                    const suffix = tokens.find(t => !t.startsWith('ped-') && /^\d{4}$/.test(t));
+                    return matchId && (!suffix || phoneDigits.endsWith(suffix) || cpfDigits.endsWith(suffix));
+                }
+                if (qDigits.length >= 11) return phoneDigits === qDigits || cpfDigits === qDigits;
+                return (o.name && o.name.toLowerCase().includes(raw));
+            });
+
             lastMyOrdersPool = found;
             document.getElementById('my-orders-results').innerHTML = found.length
                 ? found.map(o => {
                     const badgeCls = o.status === 'pago' ? 'bg-emerald-100 text-emerald-700' : o.status === 'pendente' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600';
-                    const payBtn = o.status === 'pendente'
-                        ? `<button type="button" onclick="payPendingOrderNow('${escapeHtml(o.id)}')" class="mt-2.5 w-full py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Pagar agora</button>`
-                        : '';
-                    return `
-                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm">
-                        <div class="flex justify-between items-center gap-2 font-bold">
-                            <span class="truncate">${escapeHtml(o.id)} • ${escapeHtml(o.raffleTitle || '')}</span>
-                            <span class="uppercase text-[10px] px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(o.status)}</span>
-                        </div>
-                        <p class="text-xs font-mono mt-1.5 text-slate-700 break-words">Cotas: ${escapeHtml((o.numbers || []).join(', '))}</p>
-                        <p class="text-xs font-bold text-slate-900 mt-1">Total: ${formatMoney(o.total)}</p>
-                        ${payBtn}
-                    </div>`;
+                    const payBtn = o.status === 'pendente' ? `<button type="button" onclick="payPendingOrderNow('${escapeHtml(o.id)}')" class="mt-2.5 w-full py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Pagar agora</button>` : '';
+                    return `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm"><div class="flex justify-between items-center gap-2 font-bold"><span class="truncate">${escapeHtml(o.id)} • ${escapeHtml(o.raffleTitle || '')}</span><span class="uppercase text-[10px] px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(o.status)}</span></div><p class="text-xs font-mono mt-1.5 text-slate-700 break-words">Cotas: ${escapeHtml((o.numbers || []).join(', '))}</p><p class="text-xs font-bold text-slate-900 mt-1">Total: ${formatMoney(o.total)}</p>${payBtn}</div>`;
                 }).join('')
                 : `<p class="text-center text-slate-400 text-sm">Nenhum pedido encontrado.</p>`;
             lucide.createIcons();
         }
 
-        function maskCPFValue(digits) {
-            const v = digits.slice(0, 11);
-            return `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`;
-        }
-        function maskPhoneValue(digits) {
-            const v = digits.slice(0, 11);
-            return `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-        }
+        function maskCPFValue(digits) { const v = digits.slice(0, 11); return `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`; }
+        function maskPhoneValue(digits) { const v = digits.slice(0, 11); return `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; }
 
         // ADMIN CRUD
         function switchToAdmin() {
             if (fbAuth && !currentUser) { openModal('modal-admin-login'); return; }
-            document.getElementById('public-view').classList.add('hidden');
-            document.getElementById('admin-view').classList.remove('hidden');
-            showAdminTab('dashboard');
+            document.getElementById('public-view').classList.add('hidden'); document.getElementById('admin-view').classList.remove('hidden'); showAdminTab('dashboard');
         }
         async function handleAdminLogin(e) {
             e.preventDefault();
             try {
                 await fbAuth.signInWithEmailAndPassword(document.getElementById('admin-login-email').value.trim(), document.getElementById('admin-login-password').value);
-                closeModal('modal-admin-login');
-                switchToAdmin();
+                closeModal('modal-admin-login'); switchToAdmin();
             } catch (err) {
-                const el = document.getElementById('admin-login-error');
-                el.textContent = 'E-mail ou senha inválidos.';
-                el.classList.remove('hidden');
+                const el = document.getElementById('admin-login-error'); el.textContent = 'E-mail ou senha inválidos.'; el.classList.remove('hidden');
             }
         }
         async function logoutAdmin() { try { if (fbAuth) await fbAuth.signOut(); } catch(e){} currentUser = null; switchToPublic(); }
@@ -1939,321 +1784,173 @@
 
         function saveRaffle(e) {
             e.preventDefault();
-            const id = document.getElementById('edit-raffle-id').value;
-            const existing = id ? db.raffles.find(x => x.id === id) : null;
+            const id = document.getElementById('edit-raffle-id').value, existing = id ? db.raffles.find(x => x.id === id) : null;
             const payload = {
-                id: id || 'r' + Date.now(),
-                title: document.getElementById('edit-raffle-title').value.trim(),
-                price: parseFloat(document.getElementById('edit-raffle-price').value),
-                totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10),
+                id: id || 'r' + Date.now(), title: document.getElementById('edit-raffle-title').value.trim(),
+                price: parseFloat(document.getElementById('edit-raffle-price').value), totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10),
                 reservationMinutes: Math.max(1, parseInt(document.getElementById('edit-raffle-ttl').value, 10) || DEFAULT_RESERVATION_MINUTES),
-                blockedQuotas: existing?.blockedQuotas || [],
-                selectionMode: document.getElementById('edit-raffle-selection-mode').value,
-                status: document.getElementById('edit-raffle-status').value,
-                drawDate: document.getElementById('edit-raffle-date').value.trim(),
-                image: document.getElementById('edit-raffle-image').value.trim(),
-                description: document.getElementById('edit-raffle-desc').value.trim()
+                blockedQuotas: existing?.blockedQuotas || [], selectionMode: document.getElementById('edit-raffle-selection-mode').value,
+                status: document.getElementById('edit-raffle-status').value, drawDate: document.getElementById('edit-raffle-date').value.trim(),
+                image: document.getElementById('edit-raffle-image').value.trim(), description: document.getElementById('edit-raffle-desc').value.trim()
             };
             const idx = db.raffles.findIndex(x => x.id === payload.id);
             if (idx >= 0) db.raffles[idx] = payload; else db.raffles.unshift(payload);
-            saveDB();
-            recordAudit(existing ? 'EDITAR_RIFA' : 'CRIAR_RIFA', `${payload.title} (${payload.id})`);
-            closeModal('modal-edit-raffle');
-            renderAdminRaffles();
-            renderRafflesGrid();
-
-            if (fbDb) {
-                fbDb.collection('raffles').doc(payload.id).set(payload)
-                    .then(() => showToast('Rifa salva no Firestore!'))
-                    .catch((err) => showToast(`Falha ao salvar no Firestore: ${err.code || err.message}`, 'error'));
-            } else {
-                showToast('Rifa salva localmente!');
-            }
+            saveDB(); recordAudit(existing ? 'EDITAR_RIFA' : 'CRIAR_RIFA', `${payload.title} (${payload.id})`);
+            closeModal('modal-edit-raffle'); renderAdminRaffles(); renderRafflesGrid();
+            if (fbDb) fbDb.collection('raffles').doc(payload.id).set(payload).then(() => showToast('Rifa salva no Firestore!')).catch((err) => showToast(`Falha ao salvar no Firestore: ${err.code || err.message}`, 'error'));
+            else showToast('Rifa salva localmente!');
         }
 
         async function deleteRaffle(id) {
             const r = db.raffles.find(x => x.id === id);
-            const ok = await abrirConfirmacao({
-                title: 'Excluir campanha?',
-                message: `Tem certeza que deseja excluir "${r ? r.title : id}"? Essa ação não pode ser desfeita.`,
-                confirmText: 'Excluir'
-            });
+            const ok = await abrirConfirmacao({ title: 'Excluir campanha?', message: `Tem certeza que deseja excluir "${r ? r.title : id}"? Essa ação não pode ser desfeita.`, confirmText: 'Excluir' });
             if (!ok) return;
-            db.raffles = db.raffles.filter(x => x.id !== id); saveDB();
-            recordAudit('EXCLUIR_RIFA', `${r?.title || id} (${id})`);
+            db.raffles = db.raffles.filter(x => x.id !== id); saveDB(); recordAudit('EXCLUIR_RIFA', `${r?.title || id} (${id})`);
             renderAdminRaffles(); renderRafflesGrid();
-            if (fbDb) {
-                fbDb.collection('raffles').doc(id).delete()
-                    .then(() => showToast('Rifa removida do Firestore.'))
-                    .catch((err) => showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error'));
-            }
+            if (fbDb) fbDb.collection('raffles').doc(id).delete().then(() => showToast('Rifa removida do Firestore.')).catch((err) => showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error'));
         }
 
-        // GESTÃO DE COTAS / BLOQUEIO
         function openQuotaManager(raffleId) {
-            managingRaffleId = raffleId;
-            const r = db.raffles.find(x => x.id === raffleId);
+            managingRaffleId = raffleId; const r = db.raffles.find(x => x.id === raffleId);
             document.getElementById('qm-title').textContent = `Cotas — ${r?.title || raffleId}`;
             document.getElementById('qm-number-input').value = '';
             document.getElementById('qm-result').textContent = 'Digite um número para consultar o status ou bloquear/desbloquear.';
             openModal('modal-quota-manager');
         }
-
         function inspectQuota() {
-            const r = db.raffles.find(x => x.id === managingRaffleId);
-            if (!r) return;
+            const r = db.raffles.find(x => x.id === managingRaffleId); if (!r) return;
             const num = parseInt(document.getElementById('qm-number-input').value, 10);
-            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) {
-                return showToast(`Número inválido (1 a ${r.totalQuotas}).`, 'error');
-            }
+            if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) return showToast(`Número inválido (1 a ${r.totalQuotas}).`, 'error');
             const blocked = (r.blockedQuotas || []).includes(num);
             const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
             const el = document.getElementById('qm-result');
-            if (order) {
-                el.innerHTML = `<strong>Cota #${num}:</strong> ${order.status.toUpperCase()} — Pedido <code>${escapeHtml(order.id)}</code> (${escapeHtml(order.name)}, ${escapeHtml(order.phone || '')})`;
-            } else if (blocked) {
-                el.innerHTML = `<strong>Cota #${num}:</strong> BLOQUEADA manualmente pelo admin.`;
-            } else {
-                el.innerHTML = `<strong>Cota #${num}:</strong> LIVRE para venda.`;
-            }
+            if (order) el.innerHTML = `<strong>Cota #${num}:</strong> ${order.status.toUpperCase()} — Pedido <code>${escapeHtml(order.id)}</code> (${escapeHtml(order.name)}, ${escapeHtml(order.phone || '')})`;
+            else if (blocked) el.innerHTML = `<strong>Cota #${num}:</strong> BLOQUEADA manualmente pelo admin.`;
+            else el.innerHTML = `<strong>Cota #${num}:</strong> LIVRE para venda.`;
         }
-
         async function toggleBlockQuota(block) {
-            const r = db.raffles.find(x => x.id === managingRaffleId);
-            if (!r) return;
+            const r = db.raffles.find(x => x.id === managingRaffleId); if (!r) return;
             const num = parseInt(document.getElementById('qm-number-input').value, 10);
             if (!Number.isFinite(num) || num < 1 || num > r.totalQuotas) return showToast('Número inválido.', 'error');
             const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
             if (block && order) return showToast('Cota já vinculada a um pedido ativo.', 'error');
-
             const set = new Set(r.blockedQuotas || []);
             if (block) set.add(num); else set.delete(num);
-            r.blockedQuotas = [...set].sort((a,b) => a - b);
-            saveDB();
+            r.blockedQuotas = [...set].sort((a,b) => a - b); saveDB();
             recordAudit(block ? 'BLOQUEAR_COTA' : 'DESBLOQUEAR_COTA', `${r.title} • Cota #${num}`);
-            if (fbDb) {
-                fbDb.collection('raffles').doc(r.id).set({ blockedQuotas: r.blockedQuotas }, { merge: true }).catch(() => {});
-            }
-            inspectQuota();
-            renderRafflesGrid();
-            showToast(block ? `Cota #${num} bloqueada.` : `Cota #${num} desbloqueada.`);
+            if (fbDb) fbDb.collection('raffles').doc(r.id).set({ blockedQuotas: r.blockedQuotas }, { merge: true }).catch(() => {});
+            inspectQuota(); renderRafflesGrid(); showToast(block ? `Cota #${num} bloqueada.` : `Cota #${num} desbloqueada.`);
         }
 
-        // PEDIDO MANUAL / CORTESIA
         function openManualOrderModal() {
-            const sel = document.getElementById('manual-raffle-select');
-            sel.innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${formatMoney(r.price)})</option>`).join('');
+            document.getElementById('manual-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)} (${formatMoney(r.price)})</option>`).join('');
             openModal('modal-manual-order');
         }
-
         async function createManualOrder(e) {
             e.preventDefault();
-            const raffleId = document.getElementById('manual-raffle-select').value;
-            const r = db.raffles.find(x => x.id === raffleId);
-            if (!r) return;
-            const name = document.getElementById('manual-name').value.trim();
-            const phone = document.getElementById('manual-phone').value.trim();
-            const cpf = document.getElementById('manual-cpf').value.trim();
-            const status = document.getElementById('manual-status').value;
-            const courtesy = document.getElementById('manual-courtesy').checked;
-            const rawNums = document.getElementById('manual-numbers').value.trim();
-
+            const raffleId = document.getElementById('manual-raffle-select').value, r = db.raffles.find(x => x.id === raffleId); if (!r) return;
+            const name = document.getElementById('manual-name').value.trim(), phone = document.getElementById('manual-phone').value.trim(), cpf = document.getElementById('manual-cpf').value.trim();
+            const status = document.getElementById('manual-status').value, courtesy = document.getElementById('manual-courtesy').checked, rawNums = document.getElementById('manual-numbers').value.trim();
             let numbers = [];
-            const stats = getRaffleStats(r.id);
-            const occupied = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]);
-
+            const stats = getRaffleStats(r.id), occupied = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]);
             if (rawNums) {
                 numbers = [...new Set(rawNums.split(',').map(s => parseInt(s.trim(), 10)).filter(n => Number.isFinite(n) && n >= 1 && n <= r.totalQuotas))];
                 const conflict = numbers.find(n => occupied.has(n));
                 if (conflict) return showToast(`A cota #${conflict} já está ocupada ou bloqueada.`, 'error');
             } else {
-                const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1);
-                const avail = getAvailableQuotas(r);
+                const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1), avail = getAvailableQuotas(r);
                 if (avail.length < qty) return showToast('Cotas insuficientes.', 'error');
                 for (let i = 0; i < qty; i++) numbers.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
                 numbers.sort((a,b) => a - b);
             }
             if (!numbers.length) return showToast('Informe ao menos uma cota.', 'error');
-
-            const orderId = generateOrderId();
-            const total = courtesy ? 0 : computeOrderTotal(r, numbers.length).total;
-            const order = {
-                id: orderId, raffleId: r.id, raffleTitle: r.title,
-                name, phone, cpf, email: '',
-                numbers, total, status,
-                origin: courtesy ? 'cortesia' : 'manual',
-                date: new Date().toLocaleString('pt-BR'),
-                createdAtMs: Date.now()
-            };
-
-            db.orders.unshift(order);
-            saveDB();
-            recordAudit(courtesy ? 'CORTESIA_MANUAL' : 'PEDIDO_MANUAL', `${orderId} • ${name} • ${numbers.length} cotas (${status})`);
-
+            const orderId = generateOrderId(), total = courtesy ? 0 : computeOrderTotal(r, numbers.length).total;
+            const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
+            const expiresAt = status === 'pendente' ? Date.now() + ttlMs : Date.now() + 86400000;
+            const order = { id: orderId, raffleId: r.id, raffleTitle: r.title, name, phone, cpf, email: '', numbers, total, status, origin: courtesy ? 'cortesia' : 'manual', date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
+            db.orders.unshift(order); saveDB(); recordAudit(courtesy ? 'CORTESIA_MANUAL' : 'PEDIDO_MANUAL', `${orderId} • ${name} • ${numbers.length} cotas (${status})`);
             if (fbDb) {
                 try {
                     await fbDb.collection('orders').doc(orderId).set({ ...order, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                     const batch = fbDb.batch();
-                    numbers.forEach(num => {
-                        batch.set(fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)), { orderId, status, origin: order.origin });
-                    });
+                    numbers.forEach(num => batch.set(fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)), { orderId, status, expiresAt, origin: order.origin }));
                     await batch.commit();
-                } catch (err) {
-                    showToast(`Salvo local; Firestore: ${err.code || err.message}`, 'info');
-                }
+                } catch (err) { showToast(`Salvo local; Firestore: ${err.code || err.message}`, 'info'); }
             }
-
-            closeModal('modal-manual-order');
-            renderAdminOrders();
-            renderAdminDashboard();
-            renderRafflesGrid();
-            renderOptionalSections();
-            showToast(`Pedido ${orderId} registrado!`);
+            closeModal('modal-manual-order'); renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid(); renderOptionalSections(); showToast(`Pedido ${orderId} registrado!`);
         }
 
         function populateAdminOrderRaffleFilter() {
-            const sel = document.getElementById('admin-order-raffle-filter');
-            if (!sel) return;
+            const sel = document.getElementById('admin-order-raffle-filter'); if (!sel) return;
             const current = sel.value || 'todas';
-            sel.innerHTML = `<option value="todas">Todas as Campanhas</option>` +
-                db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('');
+            sel.innerHTML = `<option value="todas">Todas as Campanhas</option>` + db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('');
             sel.value = current;
         }
-
         function getFilteredAdminOrders() {
-            const statusFilter = document.getElementById('admin-order-filter').value;
-            const raffleFilter = document.getElementById('admin-order-raffle-filter').value;
-            const qRaw = (document.getElementById('admin-order-search').value || '').trim().toLowerCase();
-            const qNum = qRaw.replace(/\D/g, '');
-            return [...db.orders]
-                .sort((a,b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
+            const statusFilter = document.getElementById('admin-order-filter').value, raffleFilter = document.getElementById('admin-order-raffle-filter').value;
+            const qRaw = (document.getElementById('admin-order-search').value || '').trim().toLowerCase(), qNum = qRaw.replace(/\D/g, '');
+            return [...db.orders].sort((a,b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
                 .filter(o => statusFilter === 'todos' || o.status === statusFilter)
                 .filter(o => raffleFilter === 'todas' || o.raffleId === raffleFilter)
-                .filter(o => !qRaw ||
-                    (o.id && o.id.toLowerCase().includes(qRaw)) ||
-                    (o.name && o.name.toLowerCase().includes(qRaw)) ||
-                    (qNum && o.phone?.replace(/\D/g,'').includes(qNum)) ||
-                    (qNum && o.cpf?.replace(/\D/g,'').includes(qNum))
-                );
+                .filter(o => !qRaw || (o.id && o.id.toLowerCase().includes(qRaw)) || (o.name && o.name.toLowerCase().includes(qRaw)) || (qNum && o.phone?.replace(/\D/g,'').includes(qNum)) || (qNum && o.cpf?.replace(/\D/g,'').includes(qNum)));
         }
-
         function renderAdminOrders() {
             const list = getFilteredAdminOrders();
             document.getElementById('admin-orders-table').innerHTML = list.length ? list.map(o => {
-                const phoneClean = (o.phone || '').replace(/\D/g, '');
-                const waPhone = phoneClean.length <= 11 ? '55' + phoneClean : phoneClean;
+                const phoneClean = (o.phone || '').replace(/\D/g, ''), waPhone = phoneClean.length <= 11 ? '55' + phoneClean : phoneClean;
                 const waMsg = o.status === 'pago'
                     ? encodeURIComponent(`Olá ${o.name || ''}! Pagamento CONFIRMADO do pedido ${o.id} na campanha "${o.raffleTitle || ''}". Cotas: ${(o.numbers || []).join(', ')}. Boa sorte!`)
-                    : encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}". Caso precise de ajuda para concluir o PIX, estou à disposição!`);
-                const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold" title="WhatsApp">${o.status === 'pago' ? 'Comprovante' : 'Cobrar'}</a>` : '';
-                return `
-                <tr>
-                    <td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td>
-                    <td class="px-4 py-3">${escapeHtml(o.name)}<div class="text-[11px] text-slate-400">${escapeHtml(o.phone || '')}</div></td>
-                    <td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td>
-                    <td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td>
-                    <td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td>
-                    <td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td>
-                    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                        ${waBtn}
-                        ${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}
-                        <button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button>
-                        <button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button>
-                    </td>
-                </tr>`;
+                    : encodeURIComponent(`Olá ${o.name || ''}! Passando para lembrar do seu pedido ${o.id} (${formatMoney(o.total)}) na campanha "${o.raffleTitle || ''}".`);
+                const waBtn = phoneClean ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">${o.status === 'pago' ? 'Comprovante' : 'Cobrar'}</a>` : '';
+                return `<tr><td class="px-4 py-3 font-mono text-xs font-bold">${escapeHtml(o.id)}<div class="text-[10px] text-slate-400 font-sans">${escapeHtml(o.date || '')}</div></td><td class="px-4 py-3">${escapeHtml(o.name)}<div class="text-[11px] text-slate-400">${escapeHtml(o.phone || '')}</div></td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs font-mono">${o.numbers?.length || 0}</td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">${waBtn}${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`;
             }).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum pedido encontrado com esses filtros.</td></tr>`;
         }
-
         function exportOrdersCSV() {
-            const list = getFilteredAdminOrders();
-            if (!list.length) return showToast('Nenhum pedido para exportar.', 'info');
+            const list = getFilteredAdminOrders(); if (!list.length) return showToast('Nenhum pedido para exportar.', 'info');
             const headers = ['ID', 'Data', 'Cliente', 'Telefone', 'CPF', 'Email', 'Campanha', 'Qtd Cotas', 'Numeros', 'Valor', 'Status'];
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            const rows = list.map(o => [
-                o.id, o.date || '', o.name || '', o.phone || '', o.cpf || '', o.email || '',
-                o.raffleTitle || o.raffleId || '', (o.numbers || []).length,
-                (o.numbers || []).join(' '), Number(o.total || 0).toFixed(2), o.status || ''
-            ].map(esc).join(';'));
-            const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows].join('\r\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `pedidos-rifapro-${new Date().toISOString().slice(0,10)}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            recordAudit('EXPORTAR_CSV', `${list.length} pedido(s) exportado(s).`);
-            showToast('CSV exportado com sucesso!');
+            const rows = list.map(o => [o.id, o.date || '', o.name || '', o.phone || '', o.cpf || '', o.email || '', o.raffleTitle || o.raffleId || '', (o.numbers || []).length, (o.numbers || []).join(' '), Number(o.total || 0).toFixed(2), o.status || ''].map(esc).join(';'));
+            const blob = new Blob(['\uFEFF' + [headers.map(esc).join(';'), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = `pedidos-rifapro-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+            recordAudit('EXPORTAR_CSV', `${list.length} pedido(s) exportado(s).`); showToast('CSV exportado com sucesso!');
         }
-
         async function setOrderStatus(id, status) {
-            const o = db.orders.find(x => x.id === id);
-            if (!o) return;
+            const o = db.orders.find(x => x.id === id); if (!o) return;
             if (status === 'cancelado') {
-                const ok = await abrirConfirmacao({
-                    title: 'Liberar cotas deste pedido?',
-                    message: `O pedido ${id} (${o.name}) será cancelado e os números voltarão a ficar disponíveis.`,
-                    confirmText: 'Liberar cotas',
-                    destructive: false
-                });
+                const ok = await abrirConfirmacao({ title: 'Liberar cotas deste pedido?', message: `O pedido ${id} (${o.name}) será cancelado e os números voltarão a ficar disponíveis.`, confirmText: 'Liberar cotas', destructive: false });
                 if (!ok) return;
             }
-            o.status = status;
-            saveDB();
-            recordAudit(status === 'pago' ? 'APROVAR_PEDIDO' : 'LIBERAR_PEDIDO', `${id} (${o.name})`);
+            o.status = status; saveDB(); recordAudit(status === 'pago' ? 'APROVAR_PEDIDO' : 'LIBERAR_PEDIDO', `${id} (${o.name})`);
             if (fbDb) {
                 try {
                     await fbDb.collection('orders').doc(id).update({ status });
                     const batch = fbDb.batch();
                     (o.numbers || []).forEach(num => {
                         const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
-                        if (status === 'cancelado') batch.delete(ref);
-                        else batch.set(ref, { orderId: id, status }, { merge: true });
+                        if (status === 'cancelado') batch.delete(ref); else batch.set(ref, { orderId: id, status }, { merge: true });
                     });
                     await batch.commit();
-                } catch (err) {
-                    console.error('Erro setOrderStatus:', err);
-                    showToast(`Erro no Firestore: ${err.code || err.message}`, 'error');
-                }
+                } catch (err) { showToast(`Erro no Firestore: ${err.code || err.message}`, 'error'); }
             }
-            renderAdminOrders();
-            renderAdminDashboard();
-            renderRafflesGrid();
-            renderOptionalSections();
-            showToast(`Pedido ${id} atualizado para ${status.toUpperCase()}!`);
+            renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid(); renderOptionalSections(); showToast(`Pedido ${id} atualizado para ${status.toUpperCase()}!`);
         }
-
         async function deleteOrder(id) {
             const o = db.orders.find(x => x.id === id);
-            const ok = await abrirConfirmacao({
-                title: 'Excluir pedido?',
-                message: `Tem certeza que deseja excluir permanentemente o pedido ${id}? As cotas serão liberadas.`,
-                confirmText: 'Excluir'
-            });
+            const ok = await abrirConfirmacao({ title: 'Excluir pedido?', message: `Tem certeza que deseja excluir permanentemente o pedido ${id}? As cotas serão liberadas.`, confirmText: 'Excluir' });
             if (!ok) return;
-            db.orders = db.orders.filter(x => x.id !== id);
-            saveDB();
-            recordAudit('EXCLUIR_PEDIDO', `${id} (${o?.name || ''})`);
+            db.orders = db.orders.filter(x => x.id !== id); saveDB(); recordAudit('EXCLUIR_PEDIDO', `${id} (${o?.name || ''})`);
             if (fbDb) {
                 try {
                     await fbDb.collection('orders').doc(id).delete();
                     if (o) {
                         const batch = fbDb.batch();
-                        (o.numbers || []).forEach(num => {
-                            batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num)));
-                        });
+                        (o.numbers || []).forEach(num => batch.delete(fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num))));
                         await batch.commit();
                     }
-                } catch (err) {
-                    console.error('Erro deleteOrder:', err);
-                    showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error');
-                }
+                } catch (err) { showToast(`Erro ao excluir no Firestore: ${err.code || err.message}`, 'error'); }
             }
-            renderAdminOrders();
-            renderAdminDashboard();
-            renderRafflesGrid();
-            renderOptionalSections();
-            showToast(`Pedido ${id} excluído!`);
+            renderAdminOrders(); renderAdminDashboard(); renderRafflesGrid(); renderOptionalSections(); showToast(`Pedido ${id} excluído!`);
         }
 
         function loadMercadoPagoForm() {
@@ -2265,24 +1962,15 @@
         function saveMercadoPagoConfig(e) {
             e.preventDefault();
             db.mercadoPago = { autoWebhook: document.getElementById('mp-auto-webhook').checked, mode: document.getElementById('mp-mode').value, publicKey: document.getElementById('mp-public-key').value.trim(), webhookUrl: document.getElementById('mp-webhook-url').value.trim() };
-            saveDB();
-            recordAudit('SALVAR_MP', `Modo: ${db.mercadoPago.mode}`);
-            if (fbDb) {
-                fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true })
-                    .then(() => showToast('Configurações do Mercado Pago salvas no Firestore!'))
-                    .catch((err) => showToast(`Erro ao salvar MP: ${err.code || err.message}`, 'error'));
-            } else {
-                showToast('Configurações do Mercado Pago salvas!');
-            }
+            saveDB(); recordAudit('SALVAR_MP', `Modo: ${db.mercadoPago.mode}`);
+            if (fbDb) fbDb.collection('config').doc('site').set({ mercadoPago: db.mercadoPago }, { merge: true }).then(() => showToast('Configurações do Mercado Pago salvas no Firestore!')).catch((err) => showToast(`Erro ao salvar MP: ${err.code || err.message}`, 'error'));
+            else showToast('Configurações do Mercado Pago salvas!');
         }
 
         function loadAppearanceForm() {
-            const c = db.config;
-            const f = c.features || {};
-            ['cfg-site-name','cfg-site-slogan','cfg-brand-color','cfg-hero-title','cfg-hero-subtitle','cfg-hero-image','cfg-pix-key','cfg-pix-name','cfg-whatsapp','cfg-instagram','cfg-email','cfg-footer-text','cfg-terms-text'].forEach(id => {
-                const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText','cfg-terms-text':'termsText' };
-                document.getElementById(id).value = c[map[id]] || '';
-            });
+            const c = db.config, f = c.features || {};
+            const map = { 'cfg-site-name':'siteName','cfg-site-slogan':'siteSlogan','cfg-brand-color':'brandColor','cfg-hero-title':'heroTitle','cfg-hero-subtitle':'heroSubtitle','cfg-hero-image':'heroImage','cfg-pix-key':'pixKey','cfg-pix-name':'pixName','cfg-whatsapp':'whatsapp','cfg-instagram':'instagram','cfg-email':'email','cfg-footer-text':'footerText','cfg-terms-text':'termsText' };
+            Object.entries(map).forEach(([id, k]) => { document.getElementById(id).value = c[k] || ''; });
             document.getElementById('feat-federal-lottery-enabled').checked = !!f.federalLotteryEnabled;
             document.getElementById('feat-federal-lottery-text').value = f.federalLotteryText || 'Sorteios pela Loteria Federal';
             document.getElementById('feat-ranking-enabled').checked = !!f.rankingEnabled;
@@ -2295,12 +1983,10 @@
         }
         function previewBrandColor(h) { applyBrandColor(h); }
         function setBrandPreset(h) { document.getElementById('cfg-brand-color').value = h; applyBrandColor(h); }
+        function cfg(id) { return document.getElementById(id).value.trim(); }
         function saveSiteConfig(e) {
             e.preventDefault();
-            const prizeNums = document.getElementById('feat-prize-numbers').value
-                .split(',')
-                .map(s => parseInt(s.trim(), 10))
-                .filter(n => Number.isFinite(n) && n > 0);
+            const prizeNums = document.getElementById('feat-prize-numbers').value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => Number.isFinite(n) && n > 0);
             db.config = {
                 siteName: cfg('cfg-site-name'), siteSlogan: cfg('cfg-site-slogan'), brandColor: cfg('cfg-brand-color'),
                 heroTitle: cfg('cfg-hero-title'), heroSubtitle: cfg('cfg-hero-subtitle'), heroImage: cfg('cfg-hero-image'),
@@ -2312,90 +1998,53 @@
                     federalLotteryText: document.getElementById('feat-federal-lottery-text').value.trim() || 'Sorteios pela Loteria Federal',
                     rankingEnabled: document.getElementById('feat-ranking-enabled').checked,
                     prizeQuotasEnabled: document.getElementById('feat-prize-enabled').checked,
-                    prizeQuotaNumbers: prizeNums,
-                    prizeQuotaDescription: document.getElementById('feat-prize-desc').value.trim(),
+                    prizeQuotaNumbers: prizeNums, prizeQuotaDescription: document.getElementById('feat-prize-desc').value.trim(),
                     packageDiscountEnabled: document.getElementById('feat-discount-enabled').checked,
                     packageDiscountMin: Math.max(2, parseInt(document.getElementById('feat-discount-min').value, 10) || 10),
                     packageDiscountPct: Math.min(90, Math.max(0, Number(document.getElementById('feat-discount-pct').value) || 0))
                 }
             };
-            saveDB();
-            applySiteConfig();
-            recordAudit('SALVAR_SITE', db.config.siteName);
-            if (fbDb) {
-                fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true })
-                    .then(() => showToast('Site atualizado no Firestore!'))
-                    .catch((err) => showToast(`Erro ao salvar site: ${err.code || err.message}`, 'error'));
-            } else {
-                showToast('Site atualizado!');
-            }
+            saveDB(); applySiteConfig(); recordAudit('SALVAR_SITE', db.config.siteName);
+            if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).then(() => showToast('Site atualizado no Firestore!')).catch((err) => showToast(`Erro ao salvar site: ${err.code || err.message}`, 'error'));
+            else showToast('Site atualizado!');
         }
-        function cfg(id) { return document.getElementById(id).value.trim(); }
 
         function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span><strong>${escapeHtml(w.name)}</strong> • ${escapeHtml(w.position || 'Ganhador')} ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
         function addWinner(e) {
             e.preventDefault();
             const w = { id:'w'+Date.now(), position:'1º Ganhador', name:cfg('win-name'), number:cfg('win-number'), prize:cfg('win-prize'), date:cfg('win-date'), photo:cfg('win-photo') };
-            db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid();
-            recordAudit('ADD_GANHADOR', `${w.name} • ${w.number}`);
-            if (fbDb) {
-                fbDb.collection('winners').doc(w.id).set(w)
-                    .then(() => showToast('Ganhador salvo no Firestore!'))
-                    .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
-            }
+            db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); recordAudit('ADD_GANHADOR', `${w.name} • ${w.number}`);
+            if (fbDb) fbDb.collection('winners').doc(w.id).set(w).then(() => showToast('Ganhador salvo no Firestore!')).catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
         }
         async function removeWinner(id) {
             const ok = await abrirConfirmacao({ title: 'Remover ganhador?', message: 'Deseja remover este ganhador da página pública?', confirmText: 'Remover' });
             if (!ok) return;
-            db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid();
-            recordAudit('DEL_GANHADOR', id);
-            if (fbDb) {
-                fbDb.collection('winners').doc(id).delete()
-                    .catch((err) => showToast(`Erro ao excluir ganhador: ${err.code || err.message}`, 'error'));
-            }
+            db.winners = db.winners.filter(w => w.id !== id); saveDB(); renderAdminWinners(); renderWinnersGrid(); recordAudit('DEL_GANHADOR', id);
+            if (fbDb) fbDb.collection('winners').doc(id).delete().catch((err) => showToast(`Erro ao excluir ganhador: ${err.code || err.message}`, 'error'));
         }
 
         function loadDrawTab() { document.getElementById('draw-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         function startOfficialDraw() {
-            const raffleId = document.getElementById('draw-raffle-select').value;
-            const position = document.getElementById('draw-position-select').value;
-            const raffle = db.raffles.find(r => r.id === raffleId);
-            if (!raffle) return;
+            const raffleId = document.getElementById('draw-raffle-select').value, position = document.getElementById('draw-position-select').value, raffle = db.raffles.find(r => r.id === raffleId); if (!raffle) return;
             const pool = [];
             db.orders.filter(o => o.raffleId === raffleId && o.status === 'pago').forEach(o => (o.numbers || []).forEach(num => pool.push({ num, order: o })));
             if (!pool.length) return showToast('Nenhuma cota paga para sortear!', 'error');
-
-            const btn = document.getElementById('btn-start-draw');
-            const display = document.getElementById('draw-display-number');
-            const info = document.getElementById('draw-winner-info');
-            const hashEl = document.getElementById('draw-audit-hash');
-            document.getElementById('draw-position-label').textContent = position;
-            btn.disabled = true;
-
+            const btn = document.getElementById('btn-start-draw'), display = document.getElementById('draw-display-number'), info = document.getElementById('draw-winner-info'), hashEl = document.getElementById('draw-audit-hash');
+            document.getElementById('draw-position-label').textContent = position; btn.disabled = true;
             let ticks = 0;
             const spin = setInterval(() => {
-                const temp = pool[Math.floor(Math.random() * pool.length)];
-                display.textContent = padNumber(temp.num, raffle.totalQuotas);
+                display.textContent = padNumber(pool[Math.floor(Math.random() * pool.length)].num, raffle.totalQuotas);
                 ticks++;
                 if (ticks >= 18) {
                     clearInterval(spin);
-                    const pick = pool[Math.floor(Math.random() * pool.length)];
-                    const numStr = padNumber(pick.num, raffle.totalQuotas);
-                    const drawTs = Date.now();
+                    const pick = pool[Math.floor(Math.random() * pool.length)], numStr = padNumber(pick.num, raffle.totalQuotas), drawTs = Date.now();
                     const auditCode = `DRAW-${raffleId}-${pick.num}-${drawTs.toString(36).toUpperCase()}`;
-                    display.textContent = numStr;
-                    info.textContent = `${pick.order.name} (${pick.order.phone})`;
-                    hashEl.textContent = `Auditoria: ${auditCode}`;
+                    display.textContent = numStr; info.textContent = `${pick.order.name} (${pick.order.phone})`; hashEl.textContent = `Auditoria: ${auditCode}`;
                     lastDrawnResult = { position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '', auditCode };
-                    const phone = (pick.order.phone || '').replace(/\D/g, '');
-                    const waBtn = document.getElementById('btn-whatsapp-winner');
-                    if (phone) {
-                        waBtn.href = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(`Parabéns ${pick.order.name}! Você saiu como ${position} em "${raffle.title}" com o número ${numStr}!`)}`;
-                        waBtn.classList.remove('hidden');
-                    }
+                    const phone = (pick.order.phone || '').replace(/\D/g, ''), waBtn = document.getElementById('btn-whatsapp-winner');
+                    if (phone) { waBtn.href = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(`Parabéns ${pick.order.name}! Você saiu como ${position} em "${raffle.title}" com o número ${numStr}!`)}`; waBtn.classList.remove('hidden'); }
                     document.getElementById('btn-save-winner').classList.remove('hidden');
-                    recordAudit('SORTEIO', `${position} • ${raffle.title} • Cota ${numStr} (${pick.order.name})`);
-                    btn.disabled = false;
+                    recordAudit('SORTEIO', `${position} • ${raffle.title} • Cota ${numStr} (${pick.order.name})`); btn.disabled = false;
                 }
             }, 85);
         }
@@ -2403,22 +2052,13 @@
             if (!lastDrawnResult) return;
             const w = { id:'w'+Date.now(), ...lastDrawnResult };
             db.winners.unshift(w); saveDB(); renderWinnersGrid();
-            if (fbDb) {
-                fbDb.collection('winners').doc(w.id).set(w)
-                    .then(() => showToast('Ganhador salvo no Firestore!'))
-                    .catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
-            }
+            if (fbDb) fbDb.collection('winners').doc(w.id).set(w).then(() => showToast('Ganhador salvo no Firestore!')).catch((err) => showToast(`Erro ao salvar ganhador: ${err.code || err.message}`, 'error'));
         }
 
         function renderAdminAudit() {
             const logs = db.auditLogs || [];
             document.getElementById('admin-audit-table').innerHTML = logs.length
-                ? logs.map(l => `<tr>
-                    <td class="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">${escapeHtml(l.at)}</td>
-                    <td class="px-4 py-3 text-xs font-semibold">${escapeHtml(l.actor)}</td>
-                    <td class="px-4 py-3 text-xs font-bold text-brand">${escapeHtml(l.action)}</td>
-                    <td class="px-4 py-3 text-xs text-slate-700">${escapeHtml(l.details)}</td>
-                </tr>`).join('')
+                ? logs.map(l => `<tr><td class="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">${escapeHtml(l.at)}</td><td class="px-4 py-3 text-xs font-semibold">${escapeHtml(l.actor)}</td><td class="px-4 py-3 text-xs font-bold text-brand">${escapeHtml(l.action)}</td><td class="px-4 py-3 text-xs text-slate-700">${escapeHtml(l.details)}</td></tr>`).join('')
                 : `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum registro de auditoria ainda.</td></tr>`;
         }
 
@@ -2431,65 +2071,36 @@
                 unsubscribeConfigListener = fbDb.collection('config').doc('site').onSnapshot((cfgSnap) => {
                     if (!cfgSnap.exists) return;
                     const d = cfgSnap.data();
-                    if (d.config) {
-                        db.config = { ...db.config, ...d.config };
-                        db.config.features = { ...DEFAULT_DATA.config.features, ...(d.config.features || {}) };
-                    }
+                    if (d.config) { db.config = { ...db.config, ...d.config }; db.config.features = { ...DEFAULT_DATA.config.features, ...(d.config.features || {}) }; }
                     if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago };
-                    saveDB();
-                    applySiteConfig();
-                }, (err) => {
-                    console.error('Erro listener config:', err);
-                    setFirebaseStatus(false, `Config: ${err.code || 'erro'}`);
-                });
+                    saveDB(); applySiteConfig();
+                }, (err) => setFirebaseStatus(false, `Config: ${err.code || 'erro'}`));
 
                 if (unsubscribeRafflesListener) unsubscribeRafflesListener();
                 unsubscribeRafflesListener = fbDb.collection('raffles').onSnapshot((rSnap) => {
                     if (rSnap.metadata.fromCache && rSnap.empty) return;
                     if (!rSnap.empty) {
                         db.raffles = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        saveDB();
-                        renderRafflesGrid();
-                        if (!document.getElementById('admin-view').classList.contains('hidden')) {
-                            renderAdminRaffles();
-                            renderAdminDashboard();
-                        }
+                        saveDB(); renderRafflesGrid();
+                        if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminRaffles(); renderAdminDashboard(); }
                     }
-                }, (err) => {
-                    console.error('Erro listener raffles:', err);
-                    setFirebaseStatus(false, `Rifas: ${err.code || 'sem permissão'}`);
-                });
+                }, (err) => setFirebaseStatus(false, `Rifas: ${err.code || 'sem permissão'}`));
 
                 if (unsubscribeOrdersCollectionListener) unsubscribeOrdersCollectionListener();
                 unsubscribeOrdersCollectionListener = fbDb.collection('orders').onSnapshot(async (snap) => {
                     if (snap.metadata.fromCache && snap.empty) return;
                     db.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    saveDB();
-                    renderRafflesGrid();
-                    renderOptionalSections();
-                    if (!document.getElementById('admin-view').classList.contains('hidden')) {
-                        renderAdminDashboard();
-                        renderAdminOrders();
-                    }
-                }, (err) => {
-                    console.error('Erro listener orders:', err);
-                    setFirebaseStatus(false, `Pedidos: ${err.code || 'sem permissão'}`);
-                });
+                    saveDB(); renderRafflesGrid(); renderOptionalSections();
+                    if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminDashboard(); renderAdminOrders(); }
+                }, (err) => setFirebaseStatus(false, `Pedidos: ${err.code || 'sem permissão'}`));
 
                 const wSnap = await fbDb.collection('winners').get();
-                if (!wSnap.empty) {
-                    db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    saveDB();
-                    renderWinnersGrid();
-                }
+                if (!wSnap.empty) { db.winners = wSnap.docs.map(d => ({ id: d.id, ...d.data() })); saveDB(); renderWinnersGrid(); }
 
                 setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
-
-                const now = Date.now();
-                const expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
+                const now = Date.now(), expired = db.orders.filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
                 for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
             } catch (e) {
-                console.error('Erro Firestore:', e);
                 setFirebaseStatus(false, `Firestore: ${e.code || 'sem permissão'}`);
                 showToast(`Firestore bloqueado (${e.code || e.message}). Verifique as regras.`, 'error');
             }
@@ -2497,14 +2108,11 @@
 
         window.onload = function () {
             document.getElementById('current-year').textContent = new Date().getFullYear();
-            applySiteConfig();
-            renderPublicAll();
+            applySiteConfig(); renderPublicAll();
             if (fbAuth) {
                 fbAuth.onAuthStateChanged(u => {
                     currentUser = u;
-                    if (!u && !document.getElementById('admin-view').classList.contains('hidden')) {
-                        switchToPublic();
-                    }
+                    if (!u && !document.getElementById('admin-view').classList.contains('hidden')) switchToPublic();
                 });
             }
             syncFromFirestore();
