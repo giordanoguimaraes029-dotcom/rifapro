@@ -445,7 +445,7 @@
 
                 <div id="tab-raffles" class="admin-tab hidden space-y-6 fade-in">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div><h3 class="font-bold text-slate-900 text-lg">Suas Campanhas / Rifas</h3><p class="text-sm text-slate-500">Crie, edite valores, regras individuais (desconto, cotas premiadas e limite por pedido), modo de escolha, sorteio e TTL.</p></div>
+                        <div><h3 class="font-bold text-slate-900 text-lg">Suas Campanhas / Rifas</h3><p class="text-sm text-slate-500">Crie, edite valores, regras individuais (desconto, cotas premiadas, mínimo e limite por pedido), modo de escolha, sorteio e TTL.</p></div>
                         <button onclick="openRaffleEditor()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm flex items-center gap-2 shadow-sm self-start"><i data-lucide="plus" class="w-4 h-4"></i> Criar Nova Rifa</button>
                     </div>
                     <div id="admin-raffles-list" class="grid grid-cols-1 gap-4"></div>
@@ -679,6 +679,7 @@
                                 <span id="detail-draw-date" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">Sorteio: --/--/----</span>
                             </div>
                             <div id="detail-price" class="text-3xl font-black text-brand mb-3">R$ 0,00</div>
+                            <p id="detail-min-banner" class="hidden text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl mb-3"></p>
                             <p id="detail-discount-banner" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl mb-3"></p>
                             <p id="detail-prize-banner" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl mb-3"></p>
                             <p id="detail-description" class="text-sm text-slate-600 leading-relaxed"></p>
@@ -915,7 +916,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Status</label>
                         <select id="edit-raffle-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="ativa">Ativa</option><option value="breve">Em Breve</option><option value="encerrada">Encerrada</option></select>
@@ -923,6 +924,10 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Sorteio</label>
                         <input type="text" id="edit-raffle-date" required placeholder="DD/MM/AAAA" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Mín./Pedido</label>
+                        <input type="number" min="1" max="10000" id="edit-raffle-min-per-order" value="1" required placeholder="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Máx./Pedido</label>
@@ -1031,6 +1036,7 @@
 
         const DEFAULT_RESERVATION_MINUTES = 15;
         const GRID_PAGE_SIZE = 500;
+        const MIN_QUOTAS_PER_ORDER = 1; // Fallback global caso a rifa não defina mínimo próprio
         const MAX_QUOTAS_PER_ORDER = 100; // Fallback global caso a rifa não defina limite próprio
         const LAST_PENDING_ORDER_KEY = 'pimentasrifas_last_pending_order_id';
         const BUYER_PREFS_KEY = 'pimentasrifas_buyer_prefs';
@@ -1059,6 +1065,13 @@
         function getRaffleMaxPerOrder(raffle) {
             const val = parseInt(raffle?.maxQuotasPerOrder, 10);
             return Number.isFinite(val) && val >= 1 ? val : MAX_QUOTAS_PER_ORDER;
+        }
+
+        function getRaffleMinPerOrder(raffle) {
+            const val = parseInt(raffle?.minQuotasPerOrder, 10);
+            const max = getRaffleMaxPerOrder(raffle);
+            const min = Number.isFinite(val) && val >= 1 ? val : MIN_QUOTAS_PER_ORDER;
+            return Math.min(min, max);
         }
 
         function getRafflePrizeInfo(raffle) {
@@ -1547,6 +1560,7 @@
             const r = db.raffles.find(x => x.id === raffleId); if (!r) return;
             subscribeToPublicRaffleCotas(raffleId);
             const stats = getRaffleStats(raffleId), mode = r.selectionMode || 'grid';
+            const minPerOrder = getRaffleMinPerOrder(r);
             const disc = getDiscountInfo(0, r);
             const prizeInfo = getRafflePrizeInfo(r);
 
@@ -1562,6 +1576,16 @@
             const dtBadge = document.getElementById('detail-draw-type-badge');
             dtBadge.textContent = getDrawTypeLabel(r.drawType);
             dtBadge.className = `absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold uppercase ${r.drawType === 'loteria' ? 'bg-blue-600/95 text-white' : 'bg-red-600/95 text-white'}`;
+
+            const minBanner = document.getElementById('detail-min-banner');
+            if (minBanner) {
+                if (minPerOrder > 1) {
+                    minBanner.textContent = `Quantidade mínima: ${minPerOrder} cota(s) por compra.`;
+                    minBanner.classList.remove('hidden');
+                } else {
+                    minBanner.classList.add('hidden');
+                }
+            }
 
             const discBanner = document.getElementById('detail-discount-banner');
             if (disc.pct > 0 && disc.source !== 'none') {
@@ -1586,7 +1610,7 @@
 
             if (mode === 'random') {
                 document.getElementById('random-mode-panel').classList.remove('hidden'); document.getElementById('grid-mode-panel').classList.add('hidden');
-                setRandomQuotaCount(Math.min(5, stats.availableCount));
+                setRandomQuotaCount(Math.min(Math.max(5, minPerOrder), stats.availableCount));
             } else {
                 document.getElementById('random-mode-panel').classList.add('hidden'); document.getElementById('grid-mode-panel').classList.remove('hidden');
                 setupGridPagination(r); renderQuotasGrid();
@@ -1615,14 +1639,19 @@
         }
         function setRandomQuotaCount(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
+            const minPerOrder = getRaffleMinPerOrder(r);
             const maxPerOrder = getRaffleMaxPerOrder(r);
             const stats = getRaffleStats(r.id);
             const requested = Math.max(0, parseInt(qty, 10) || 0);
             if (requested > maxPerOrder) {
                 showToast(`Limite máximo de ${maxPerOrder} cotas por compra.`, 'info');
+            } else if (requested < minPerOrder && stats.availableCount >= minPerOrder) {
+                showToast(`Quantidade mínima de ${minPerOrder} cota(s) por compra.`, 'info');
             }
-            const count = Math.min(requested, maxPerOrder, stats.availableCount);
+            const target = stats.availableCount >= minPerOrder ? Math.max(requested, minPerOrder) : requested;
+            const count = Math.min(target, maxPerOrder, stats.availableCount);
             const input = document.getElementById('random-qty-input');
+            input.min = String(minPerOrder);
             input.max = String(maxPerOrder);
             input.value = count;
             selectedNumbers = pickRandomAvailableQuotas(r, count);
@@ -1681,17 +1710,28 @@
             return { raw, total: Number((raw * disc.factor).toFixed(2)), disc };
         }
         function updateSelectedSummary() {
-            const r = db.raffles.find(x => x.id === currentRaffleId), { total, disc } = computeOrderTotal(r, selectedNumbers.length);
+            const r = db.raffles.find(x => x.id === currentRaffleId);
+            const minPerOrder = getRaffleMinPerOrder(r);
+            const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('selected-count').textContent = selectedNumbers.length;
             document.getElementById('selected-total-price').textContent = formatMoney(total);
             const tag = document.getElementById('selected-discount-tag');
             if (disc.active) { tag.textContent = `-${disc.pct}% OFF`; tag.classList.remove('hidden'); } else tag.classList.add('hidden');
-            document.getElementById('btn-go-checkout').disabled = selectedNumbers.length === 0;
+            const btnCheckout = document.getElementById('btn-go-checkout');
+            const belowMin = selectedNumbers.length > 0 && selectedNumbers.length < minPerOrder;
+            btnCheckout.disabled = selectedNumbers.length === 0 || belowMin;
+            btnCheckout.textContent = belowMin
+                ? `Selecione no mínimo ${minPerOrder} cotas`
+                : 'Reservar e Pagar com PIX';
         }
 
         function openCheckoutModal() {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
+            const minPerOrder = getRaffleMinPerOrder(r);
             const maxPerOrder = getRaffleMaxPerOrder(r);
+            if (selectedNumbers.length < minPerOrder) {
+                return showToast(`Você precisa selecionar no mínimo ${minPerOrder} cota(s) por pedido.`, 'error');
+            }
             if (selectedNumbers.length > maxPerOrder) {
                 return showToast(`Você pode reservar no máximo ${maxPerOrder} cotas por pedido.`, 'error');
             }
@@ -1800,7 +1840,11 @@
             e.preventDefault();
             if (isCreatingPix) return;
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
+            const minPerOrder = getRaffleMinPerOrder(r);
             const maxPerOrder = getRaffleMaxPerOrder(r);
+            if (selectedNumbers.length < minPerOrder) {
+                return showToast(`Você precisa selecionar no mínimo ${minPerOrder} cota(s) por pedido.`, 'error');
+            }
             if (selectedNumbers.length > maxPerOrder) {
                 return showToast(`Você pode reservar no máximo ${maxPerOrder} cotas por pedido.`, 'error');
             }
@@ -2104,6 +2148,7 @@
             document.getElementById('admin-raffles-list').innerHTML = db.raffles.length
                 ? db.raffles.map(r => {
                     const tags = [];
+                    if (getRaffleMinPerOrder(r) > 1) tags.push(`Mín: ${getRaffleMinPerOrder(r)}`);
                     if (r.packageDiscountEnabled && Number(r.packageDiscountPct) > 0) tags.push(`-${Number(r.packageDiscountPct)}% (${r.packageDiscountMin || 10}+)`);
                     if (r.prizeQuotasEnabled && Array.isArray(r.prizeQuotaNumbers) && r.prizeQuotaNumbers.length) tags.push(`${r.prizeQuotaNumbers.length} premiada(s)`);
                     const extraTags = tags.length ? ` • ${tags.join(' • ')}` : '';
@@ -2120,6 +2165,7 @@
             document.getElementById('edit-raffle-price').value = r?.price ?? 1.99;
             document.getElementById('edit-raffle-total').value = r?.totalQuotas ?? 100;
             document.getElementById('edit-raffle-ttl').value = r?.reservationMinutes ?? DEFAULT_RESERVATION_MINUTES;
+            document.getElementById('edit-raffle-min-per-order').value = r?.minQuotasPerOrder ?? MIN_QUOTAS_PER_ORDER;
             document.getElementById('edit-raffle-max-per-order').value = r?.maxQuotasPerOrder ?? MAX_QUOTAS_PER_ORDER;
             document.getElementById('edit-raffle-selection-mode').value = r?.selectionMode || 'grid';
             document.getElementById('edit-raffle-draw-type').value = r?.drawType || 'site';
@@ -2137,6 +2183,11 @@
         }
         async function saveRaffle(e) {
             e.preventDefault();
+            const minPerOrder = Math.max(1, parseInt(document.getElementById('edit-raffle-min-per-order').value, 10) || MIN_QUOTAS_PER_ORDER);
+            const maxPerOrder = Math.max(1, parseInt(document.getElementById('edit-raffle-max-per-order').value, 10) || MAX_QUOTAS_PER_ORDER);
+            if (minPerOrder > maxPerOrder) {
+                return showToast('A quantidade mínima não pode ser maior que a máxima.', 'error');
+            }
             const id = document.getElementById('edit-raffle-id').value, existing = id ? db.raffles.find(x => x.id === id) : null;
             const prizeNumbers = document.getElementById('edit-raffle-prize-numbers').value
                 .split(',')
@@ -2148,7 +2199,8 @@
                 price: parseFloat(document.getElementById('edit-raffle-price').value),
                 totalQuotas: parseInt(document.getElementById('edit-raffle-total').value, 10),
                 reservationMinutes: Math.max(1, parseInt(document.getElementById('edit-raffle-ttl').value, 10) || 15),
-                maxQuotasPerOrder: Math.max(1, parseInt(document.getElementById('edit-raffle-max-per-order').value, 10) || MAX_QUOTAS_PER_ORDER),
+                minQuotasPerOrder: minPerOrder,
+                maxQuotasPerOrder: maxPerOrder,
                 packageDiscountEnabled: document.getElementById('edit-raffle-discount-enabled').checked,
                 packageDiscountMin: Math.max(2, parseInt(document.getElementById('edit-raffle-discount-min').value, 10) || 10),
                 packageDiscountPct: Math.min(90, Math.max(0, Number(document.getElementById('edit-raffle-discount-pct').value) || 0)),
