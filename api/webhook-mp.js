@@ -113,11 +113,27 @@ export default async function handler(req, res) {
 
         if (mpStatus === 'cancelled' || mpStatus === 'rejected' || mpStatus === 'expired') {
             await db.runTransaction(async (tx) => {
-                const snap = await tx.get(orderRef);
-                if (!snap.exists) return;
-                const order = snap.data() || {};
+                // 1) TODAS AS LEITURAS PRIMEIRO
+                const orderSnap = await tx.get(orderRef);
+                if (!orderSnap.exists) return;
+
+                const order = orderSnap.data() || {};
                 if (order.status !== 'pendente') return;
 
+                const quotaRefs =
+                    order.raffleId && Array.isArray(order.numbers)
+                        ? order.numbers.map((num) =>
+                              db
+                                  .collection('raffles')
+                                  .doc(String(order.raffleId))
+                                  .collection('cotas')
+                                  .doc(String(num))
+                          )
+                        : [];
+
+                const quotaSnaps = await Promise.all(quotaRefs.map((ref) => tx.get(ref)));
+
+                // 2) ESCRITAS DEPOIS
                 tx.update(orderRef, {
                     status: 'cancelado',
                     mpPaymentId: paymentIdStr,
@@ -125,19 +141,12 @@ export default async function handler(req, res) {
                     cancelledAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
-                if (order.raffleId && Array.isArray(order.numbers)) {
-                    for (const num of order.numbers) {
-                        const quotaRef = db
-                            .collection('raffles')
-                            .doc(String(order.raffleId))
-                            .collection('cotas')
-                            .doc(String(num));
-                        const qSnap = await tx.get(quotaRef);
-                        if (qSnap.exists && qSnap.data()?.orderId === orderId && qSnap.data()?.status !== 'pago') {
-                            tx.delete(quotaRef);
-                        }
+                quotaRefs.forEach((quotaRef, idx) => {
+                    const qSnap = quotaSnaps[idx];
+                    if (qSnap?.exists && qSnap.data()?.orderId === orderId && qSnap.data()?.status !== 'pago') {
+                        tx.delete(quotaRef);
                     }
-                }
+                });
             });
             return res.status(200).send('RELEASED');
         }
@@ -147,7 +156,7 @@ export default async function handler(req, res) {
         }
 
         await db.runTransaction(async (tx) => {
-            // 1. LEITURA INICIAL OBRIGATÓRIA (Pedido e Auditoria)
+            // 1) TODAS AS LEITURAS PRIMEIRO
             const [paymentSnap, orderSnap] = await Promise.all([
                 tx.get(paymentAuditRef),
                 tx.get(orderRef)
@@ -155,55 +164,61 @@ export default async function handler(req, res) {
 
             if (!orderSnap.exists) return;
 
-            // Idempotência
             if (paymentSnap.exists && paymentSnap.data()?.processed === true) {
                 return;
             }
 
             const order = orderSnap.data() || {};
-            if (order.status === 'pago' && order.mpPaymentId === paymentIdStr) {
-                // Irá para a fase de escrita abaixo
-                return;
-            }
-
             const orderTotal = Number(order.total || 0);
-            if (orderTotal > 0 && Math.abs(paidAmount - orderTotal) > 0.05) {
-                // Irá para a fase de escrita abaixo
-                return;
-            }
+            const isAlreadyPaidSamePayment = order.status === 'pago' && order.mpPaymentId === paymentIdStr;
+            const isAmountMismatch = orderTotal > 0 && Math.abs(paidAmount - orderTotal) > 0.05;
 
-            // LEITURA DAS COTAS ANTES DE QUALQUER ESCRITA
-            let quotaSnaps = [];
-            if (order.raffleId && Array.isArray(order.numbers) && order.status !== 'cancelado') {
-                const quotaRefs = order.numbers.map((num) =>
-                    db.collection('raffles').doc(String(order.raffleId)).collection('cotas').doc(String(num))
+            const quotaRefs =
+                !isAlreadyPaidSamePayment && !isAmountMismatch && order.raffleId && Array.isArray(order.numbers) && order.status !== 'cancelado'
+                    ? order.numbers.map((num) =>
+                          db
+                              .collection('raffles')
+                              .doc(String(order.raffleId))
+                              .collection('cotas')
+                              .doc(String(num))
+                      )
+                    : [];
+
+            const quotaSnaps = quotaRefs.length
+                ? await Promise.all(quotaRefs.map((ref) => tx.get(ref)))
+                : [];
+
+            // 2) TODAS AS ESCRITAS DEPOIS
+            if (isAlreadyPaidSamePayment) {
+                tx.set(
+                    paymentAuditRef,
+                    {
+                        orderId,
+                        status: mpStatus,
+                        amount: paidAmount,
+                        processed: true,
+                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                    },
+                    { merge: true }
                 );
-                quotaSnaps = await Promise.all(quotaRefs.map((ref) => tx.get(ref)));
-            }
-
-            // 2. ESCRITAS (Todas após as leituras)
-            if (order.status === 'pago' && order.mpPaymentId === paymentIdStr) {
-                tx.set(paymentAuditRef, {
-                    orderId,
-                    status: mpStatus,
-                    amount: paidAmount,
-                    processed: true,
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
                 return;
             }
 
-            if (orderTotal > 0 && Math.abs(paidAmount - orderTotal) > 0.05) {
+            if (isAmountMismatch) {
                 console.warn(`Valor diverge no pedido ${orderId}: pago=${paidAmount}, pedido=${orderTotal}`);
-                tx.set(paymentAuditRef, {
-                    orderId,
-                    status: mpStatus,
-                    amount: paidAmount,
-                    expectedAmount: orderTotal,
-                    processed: false,
-                    reason: 'AMOUNT_MISMATCH',
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
+                tx.set(
+                    paymentAuditRef,
+                    {
+                        orderId,
+                        status: mpStatus,
+                        amount: paidAmount,
+                        expectedAmount: orderTotal,
+                        processed: false,
+                        reason: 'AMOUNT_MISMATCH',
+                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                    },
+                    { merge: true }
+                );
                 return;
             }
 
@@ -217,36 +232,33 @@ export default async function handler(req, res) {
                 paidAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            if (order.raffleId && Array.isArray(order.numbers) && !wasCancelled) {
-                order.numbers.forEach((num, index) => {
-                    const qSnap = quotaSnaps[index];
-                    if (!qSnap || !qSnap.exists || qSnap.data()?.orderId === orderId) {
-                        const quotaRef = db
-                            .collection('raffles')
-                            .doc(String(order.raffleId))
-                            .collection('cotas')
-                            .doc(String(num));
-                        tx.set(
-                            quotaRef,
-                            {
-                                orderId,
-                                status: 'pago',
-                                paidAt: admin.firestore.FieldValue.serverTimestamp()
-                            },
-                            { merge: true }
-                        );
-                    }
-                });
-            }
+            quotaRefs.forEach((quotaRef, index) => {
+                const qSnap = quotaSnaps[index];
+                if (!qSnap || !qSnap.exists || qSnap.data()?.orderId === orderId) {
+                    tx.set(
+                        quotaRef,
+                        {
+                            orderId,
+                            status: 'pago',
+                            paidAt: admin.firestore.FieldValue.serverTimestamp()
+                        },
+                        { merge: true }
+                    );
+                }
+            });
 
-            tx.set(paymentAuditRef, {
-                orderId,
-                status: mpStatus,
-                amount: paidAmount,
-                processed: true,
-                needsReview: wasCancelled,
-                processedAt: admin.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
+            tx.set(
+                paymentAuditRef,
+                {
+                    orderId,
+                    status: mpStatus,
+                    amount: paidAmount,
+                    processed: true,
+                    needsReview: wasCancelled,
+                    processedAt: admin.firestore.FieldValue.serverTimestamp()
+                },
+                { merge: true }
+            );
         });
 
         return res.status(200).send('OK');
