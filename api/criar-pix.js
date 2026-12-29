@@ -1,6 +1,3 @@
-// Rota Serverless da Vercel: POST /api/criar-pix
-// Valida o pedido pendente no Firestore, calcula o total e gera cobrança PIX no Mercado Pago.
-
 import admin from 'firebase-admin';
 
 function getFirebaseDb() {
@@ -57,6 +54,30 @@ function parseBody(rawBody) {
         }
     }
     return rawBody;
+}
+
+function computeServerTotal(quotasCount, raffle, features) {
+    const unitPrice = Number(raffle?.price || 0);
+    let total = quotasCount * unitPrice;
+
+    if (raffle?.packageDiscountEnabled) {
+        const min = Math.max(2, Number(raffle.packageDiscountMin || 10));
+        const pct = Math.min(90, Math.max(0, Number(raffle.packageDiscountPct || 0)));
+        if (quotasCount >= min && pct > 0) {
+            total = total * ((100 - pct) / 100);
+        }
+        return Number(total.toFixed(2));
+    }
+
+    if (features?.packageDiscountEnabled) {
+        const min = Math.max(2, Number(features.packageDiscountMin || 10));
+        const pct = Math.min(90, Math.max(0, Number(features.packageDiscountPct || 0)));
+        if (quotasCount >= min && pct > 0) {
+            total = total * ((100 - pct) / 100);
+        }
+    }
+
+    return Number(total.toFixed(2));
 }
 
 export default async function handler(req, res) {
@@ -123,34 +144,26 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Pedido sem cotas válidas' });
         }
 
-        const unitPrice = Number(raffle.price || 0);
-        let total = quotasCount * unitPrice;
-        if (features.packageDiscountEnabled) {
-            const min = Math.max(2, Number(features.packageDiscountMin || 10));
-            const pct = Math.min(90, Math.max(0, Number(features.packageDiscountPct || 0)));
-            if (quotasCount >= min && pct > 0) {
-                total = total * ((100 - pct) / 100);
-            }
-        }
-        total = Number(total.toFixed(2));
-
+        const total = computeServerTotal(quotasCount, raffle, features);
         if (!Number.isFinite(total) || total <= 0) {
             return res.status(400).json({ error: 'Valor do pedido inválido para geração de PIX' });
         }
 
-        if (order.mpPaymentId && order.pixQrCode) {
+        const pixExpiresMs = toMillis(order.pixExpiresAt, 0);
+        const sameTotal = Number(order.total) === total;
+        if (order.mpPaymentId && order.pixQrCode && sameTotal && pixExpiresMs > nowMs + 30_000) {
             return res.status(200).json({
                 paymentId: order.mpPaymentId,
-                total: Number(order.total || total),
+                total,
                 qrCode: order.pixQrCode,
                 qrCodeBase64: order.pixQrBase64 || '',
                 status: 'pending',
-                expiresAt: new Date(expiresAtMs).toISOString()
+                expiresAt: new Date(pixExpiresMs).toISOString()
             });
         }
 
         const payerInput = body.payer || {};
-        const payerEmail = String(payerInput.email || body.email || order.email || 'cliente@rifapro.com.br').trim();
+        const payerEmail = String(payerInput.email || body.email || order.email || '').trim();
         const payerName = String(payerInput.name || body.name || order.name || 'Cliente').trim();
         const payerCpf = String(payerInput.cpf || body.cpf || order.cpf || '').replace(/\D/g, '');
 
@@ -160,7 +173,7 @@ export default async function handler(req, res) {
         const expirationDate = new Date(expiresAtMs).toISOString();
 
         const payerPayload = {
-            email: payerEmail,
+            email: payerEmail || 'pagador@pimentasrifas.com.br',
             first_name: payerName.split(/\s+/)[0] || 'Cliente'
         };
         if (payerCpf.length === 11 || payerCpf.length === 14) {
@@ -186,7 +199,8 @@ export default async function handler(req, res) {
             mpPayload.notification_url = notificationUrl;
         }
 
-        const idempotencyKey = `${orderId}-${quotasCount}-${total.toFixed(2)}`;
+        const attempt = Number(order.pixAttempts || 0) + 1;
+        const idempotencyKey = `${orderId}-${quotasCount}-${total.toFixed(2)}-v${attempt}`;
 
         const response = await fetch('https://api.mercadopago.com/v1/payments', {
             method: 'POST',
@@ -214,11 +228,16 @@ export default async function handler(req, res) {
         }
 
         const txData = data.point_of_interaction?.transaction_data || {};
+        const mpExpirationMs = data.date_of_expiration ? toMillis(data.date_of_expiration, expiresAtMs) : expiresAtMs;
+
         await orderRef.set({
             total,
             mpPaymentId: String(data.id),
+            mpStatusDetail: data.status_detail || '',
             pixQrCode: txData.qr_code || '',
             pixQrBase64: txData.qr_code_base64 || '',
+            pixExpiresAt: mpExpirationMs,
+            pixAttempts: attempt,
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
@@ -228,7 +247,7 @@ export default async function handler(req, res) {
             qrCode: txData.qr_code || '',
             qrCodeBase64: txData.qr_code_base64 || '',
             status: data.status,
-            expiresAt: expirationDate
+            expiresAt: new Date(mpExpirationMs).toISOString()
         });
     } catch (err) {
         console.error('criar-pix error:', err);
