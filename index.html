@@ -453,14 +453,14 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <input type="text" id="admin-order-search" oninput="renderAdminOrders()" placeholder="Buscar nome, telefone, CPF ou ID..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
-                        <select id="admin-order-raffle-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium"><option value="todas">Todas as Campanhas</option></select>
-                        <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                        <select id="admin-order-raffle-filter" onchange="renderAdminOrders()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium"><option value="todas">Todas as Campanhas</option></select>
+                        <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
                             <option value="todos">Todos os Status</option>
                             <option value="pago">Apenas Pagos</option>
                             <option value="pendente">Apenas Pendentes</option>
                             <option value="cancelado">Cancelados / Expirados</option>
                         </select>
-                        <select id="admin-order-origin-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                        <select id="admin-order-origin-filter" onchange="renderAdminOrders()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
                             <option value="todas">Todas as Origens</option>
                             <option value="pix">PIX / Site</option>
                             <option value="manual">Manual / Cortesia</option>
@@ -732,7 +732,10 @@
             <form onsubmit="createOrderAndShowPix(event)" class="p-6 space-y-4">
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
                     <p class="font-bold text-slate-900" id="checkout-summary-raffle">Rifa</p>
-                    <p class="text-xs text-slate-500 mt-1">Números: <span id="checkout-summary-numbers" class="font-mono font-bold text-slate-700 break-words"></span></p>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Números:
+                        <span id="checkout-summary-numbers" class="block max-h-24 overflow-y-auto mt-1 p-2 rounded-lg bg-white border border-slate-200 font-mono font-bold text-slate-700 break-words leading-relaxed"></span>
+                    </p>
                     <p class="text-base font-black text-brand mt-1" id="checkout-summary-total">R$ 0,00</p>
                     <p id="checkout-ttl-notice" class="text-[11px] text-amber-700 font-semibold mt-1.5">Reserva válida por 15 minutos.</p>
                 </div>
@@ -785,7 +788,10 @@
                     <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-left text-sm space-y-1">
                         <p><strong>Pedido:</strong> <span id="receipt-order-id" class="font-mono"></span></p>
                         <p><strong>Campanha:</strong> <span id="receipt-raffle"></span></p>
-                        <p><strong>Seus Números:</strong> <span id="receipt-numbers" class="font-mono font-bold text-emerald-700 break-words"></span></p>
+                        <p>
+                            <strong>Seus Números:</strong>
+                            <span id="receipt-numbers" class="block max-h-24 overflow-y-auto mt-1 p-2 rounded-lg bg-white border border-emerald-200 font-mono font-bold text-emerald-700 break-words leading-relaxed"></span>
+                        </p>
                         <p><strong>Valor Pago:</strong> <span id="receipt-total" class="font-bold"></span></p>
                     </div>
                 </div>
@@ -1352,7 +1358,6 @@
             const total = raffle.totalQuotas;
             if (occupied.size >= total) return [];
 
-            // Para campanhas grandes, evita alocar um array gigante de 100k números na memória do celular
             if (total > 25000) {
                 const picked = [];
                 const seen = new Set();
@@ -1563,7 +1568,10 @@
             const ttl = Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES);
             const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('checkout-summary-raffle').textContent = r.title;
-            document.getElementById('checkout-summary-numbers').textContent = selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ');
+            const formattedCheckoutNums = selectedNumbers.map(n => padNumber(n, r.totalQuotas));
+            document.getElementById('checkout-summary-numbers').textContent = formattedCheckoutNums.length > 30
+                ? `${formattedCheckoutNums.slice(0, 30).join(', ')} ... (+${formattedCheckoutNums.length - 30} números)`
+                : formattedCheckoutNums.join(', ');
             document.getElementById('checkout-summary-total').textContent = formatMoney(total) + (disc.active ? ` (${disc.pct}% desc.)` : '');
             document.getElementById('checkout-ttl-notice').textContent = `Reserva válida por ${ttl} minutos.`;
             loadBuyerPrefs();
@@ -1650,7 +1658,10 @@
             document.getElementById('pix-paid-state').classList.remove('hidden');
             document.getElementById('receipt-order-id').textContent = orderId;
             document.getElementById('receipt-raffle').textContent = raffle.title;
-            document.getElementById('receipt-numbers').textContent = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas)).join(', ');
+            const formattedReceiptNums = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas));
+            document.getElementById('receipt-numbers').textContent = formattedReceiptNums.length > 30
+                ? `${formattedReceiptNums.slice(0, 30).join(', ')} ... (+${formattedReceiptNums.length - 30} números)`
+                : formattedReceiptNums.join(', ');
             document.getElementById('receipt-total').textContent = formatMoney(data.total);
             renderRafflesGrid();
         }
