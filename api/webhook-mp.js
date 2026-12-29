@@ -46,7 +46,6 @@ function verifySignature(req, paymentId) {
         ? String(paymentId).toLowerCase()
         : String(paymentId);
 
-    // Formato exato esperado pelo webhook v1 do Mercado Pago
     const manifest = `id:${normalizedId};request-id:${xRequestId};ts:${parts.ts};`;
     const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
 
@@ -70,7 +69,6 @@ export default async function handler(req, res) {
         const topic = req.body?.type || req.query?.type || req.query?.topic;
         const paymentId = req.body?.data?.id || req.query?.['data.id'] || req.query?.id;
 
-        // Permite eventos do tipo payment.created, payment.updated, etc.
         if (topic && !topic.startsWith('payment')) {
             return res.status(200).send('IGNORED_TOPIC');
         }
@@ -149,6 +147,7 @@ export default async function handler(req, res) {
         }
 
         await db.runTransaction(async (tx) => {
+            // 1. LEITURA INICIAL OBRIGATÓRIA (Pedido e Auditoria)
             const [paymentSnap, orderSnap] = await Promise.all([
                 tx.get(paymentAuditRef),
                 tx.get(orderRef)
@@ -163,6 +162,27 @@ export default async function handler(req, res) {
 
             const order = orderSnap.data() || {};
             if (order.status === 'pago' && order.mpPaymentId === paymentIdStr) {
+                // Irá para a fase de escrita abaixo
+                return;
+            }
+
+            const orderTotal = Number(order.total || 0);
+            if (orderTotal > 0 && Math.abs(paidAmount - orderTotal) > 0.05) {
+                // Irá para a fase de escrita abaixo
+                return;
+            }
+
+            // LEITURA DAS COTAS ANTES DE QUALQUER ESCRITA
+            let quotaSnaps = [];
+            if (order.raffleId && Array.isArray(order.numbers) && order.status !== 'cancelado') {
+                const quotaRefs = order.numbers.map((num) =>
+                    db.collection('raffles').doc(String(order.raffleId)).collection('cotas').doc(String(num))
+                );
+                quotaSnaps = await Promise.all(quotaRefs.map((ref) => tx.get(ref)));
+            }
+
+            // 2. ESCRITAS (Todas após as leituras)
+            if (order.status === 'pago' && order.mpPaymentId === paymentIdStr) {
                 tx.set(paymentAuditRef, {
                     orderId,
                     status: mpStatus,
@@ -173,7 +193,6 @@ export default async function handler(req, res) {
                 return;
             }
 
-            const orderTotal = Number(order.total || 0);
             if (orderTotal > 0 && Math.abs(paidAmount - orderTotal) > 0.05) {
                 console.warn(`Valor diverge no pedido ${orderId}: pago=${paidAmount}, pedido=${orderTotal}`);
                 tx.set(paymentAuditRef, {
@@ -199,14 +218,14 @@ export default async function handler(req, res) {
             });
 
             if (order.raffleId && Array.isArray(order.numbers) && !wasCancelled) {
-                for (const num of order.numbers) {
-                    const quotaRef = db
-                        .collection('raffles')
-                        .doc(String(order.raffleId))
-                        .collection('cotas')
-                        .doc(String(num));
-                    const qSnap = await tx.get(quotaRef);
-                    if (!qSnap.exists || qSnap.data()?.orderId === orderId) {
+                order.numbers.forEach((num, index) => {
+                    const qSnap = quotaSnaps[index];
+                    if (!qSnap || !qSnap.exists || qSnap.data()?.orderId === orderId) {
+                        const quotaRef = db
+                            .collection('raffles')
+                            .doc(String(order.raffleId))
+                            .collection('cotas')
+                            .doc(String(num));
                         tx.set(
                             quotaRef,
                             {
@@ -217,7 +236,7 @@ export default async function handler(req, res) {
                             { merge: true }
                         );
                     }
-                }
+                });
             }
 
             tx.set(paymentAuditRef, {
