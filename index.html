@@ -710,10 +710,9 @@
                     <input type="text" id="pix-copy-code" readonly class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px] font-mono text-slate-600">
                     <button onclick="copyText(document.getElementById('pix-copy-code').value, 'Código PIX copiado!')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">Copiar</button>
                 </div>
-                <div class="grid grid-cols-3 gap-2 pt-2">
+                <div class="grid grid-cols-2 gap-2 pt-2">
                     <button type="button" onclick="retryPixGeneration()" class="py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs">Gerar PIX</button>
                     <button type="button" onclick="checkOrderStatusNow()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Verificar</button>
-                    <a id="pix-whatsapp-proof" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center">Comprovante</a>
                 </div>
             </div>
             <div id="pix-paid-state" class="hidden p-8 space-y-4">
@@ -1010,7 +1009,7 @@
             } catch (e) {}
             return JSON.parse(JSON.stringify(DEFAULT_DATA));
         }
-        function saveDB() { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); }
+        function saveDB() { try { localStorage.setItem('rifapro_db_v2', JSON.stringify(db)); } catch (e) {} }
 
         function recordAudit(action, details) {
             const entry = {
@@ -1050,8 +1049,8 @@
             db = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveDB(); applySiteConfig(); renderPublicAll(); showToast('Dados locais restaurados!');
         }
 
-        function formatMoney(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
-        function padNumber(n, total) { return String(n).padStart(Math.max(2, String(total - 1).length), '0'); }
+        function formatMoney(v) { const n = Number(v); return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function padNumber(n, total) { return String(n).padStart(Math.max(2, String(Math.max(1, total) - 1).length), '0'); }
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
         function closeModal(id) {
             if (id === 'modal-checkout' && isCreatingPix) return;
@@ -1064,7 +1063,26 @@
                 if (unsubscribeRaffleCotasListener) { unsubscribeRaffleCotasListener(); unsubscribeRaffleCotasListener = null; }
             }
         }
-        function copyText(text, msg) { navigator.clipboard?.writeText(text); showToast(msg || 'Copiado!'); }
+        async function copyText(text, msg) {
+            const val = String(text ?? '');
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(val);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = val;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                }
+                showToast(msg || 'Copiado!');
+            } catch (e) {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            }
+        }
         function showToast(msg, type = 'success') {
             const el = document.createElement('div');
             const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-600';
@@ -1372,7 +1390,8 @@
         function clearSelectedQuotas() { selectedNumbers = []; renderQuotasGrid(); updateSelectedSummary(); }
 
         function computeOrderTotal(raffle, count) {
-            const raw = count * (raffle ? raffle.price : 0), disc = getDiscountInfo(count);
+            const price = Number(raffle?.price) || 0;
+            const raw = count * price, disc = getDiscountInfo(count);
             return { raw, total: Number((raw * disc.factor).toFixed(2)), disc };
         }
         function updateSelectedSummary() {
@@ -1441,7 +1460,7 @@
                     order.pixQrCode = qrCode; order.pixQrBase64 = qrBase64;
                 } catch (err) {
                     const notice = document.getElementById('pix-error-notice');
-                    notice.textContent = `Não foi possível gerar o PIX automático: ${err.message}. Clique em "Gerar PIX" ou chame no WhatsApp.`;
+                    notice.textContent = `Não foi possível gerar o PIX automático: ${err.message}. Clique em "Gerar PIX" para tentar novamente.`;
                     notice.classList.remove('hidden');
                 }
             }
@@ -1449,8 +1468,6 @@
             if (qrBase64) { img.src = `data:image/png;base64,${qrBase64}`; img.classList.remove('hidden'); svg.classList.add('hidden'); }
             else { img.classList.add('hidden'); svg.classList.remove('hidden'); }
             document.getElementById('pix-copy-code').value = qrCode;
-            const wa = (db.config.whatsapp || '').replace(/\D/g, '');
-            document.getElementById('pix-whatsapp-proof').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Comprovante pedido ${order.id} - ${formatMoney(order.total)}`)}`;
             closeModal('modal-my-orders'); closeModal('modal-checkout'); openModal('modal-pix');
             const remainingSec = order.expiresAt ? Math.max(10, Math.floor((order.expiresAt - Date.now()) / 1000)) : 900;
             startPixTimer(order.id, remainingSec);
@@ -1723,7 +1740,7 @@
 
         function renderAdminDashboard() {
             const paid = db.orders.filter(o => o.status === 'pago');
-            document.getElementById('kpi-revenue').textContent = formatMoney(paid.reduce((s, o) => s + (o.total || 0), 0));
+            document.getElementById('kpi-revenue').textContent = formatMoney(paid.reduce((s, o) => s + (Number(o.total) || 0), 0));
             document.getElementById('kpi-quotas').textContent = paid.reduce((s, o) => s + (o.numbers?.length || 0), 0);
             document.getElementById('kpi-paid-orders').textContent = paid.length;
             document.getElementById('kpi-pending-orders').textContent = db.orders.filter(o => o.status === 'pendente').length;
@@ -1874,7 +1891,9 @@
             const header = ['ID', 'Nome', 'Telefone', 'CPF', 'Campanha', 'Cotas', 'Total', 'Status'].join(';');
             const rows = list.map(o => [o.id, o.name, o.phone, o.cpf, o.raffleTitle, (o.numbers || []).join(' '), o.total, o.status].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
             const blob = new Blob(['\uFEFF' + [header, ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pedidos-rifapro.csv'; a.click();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'pedidos-rifapro.csv'; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
         async function setOrderStatus(id, status) {
             const o = db.orders.find(x => x.id === id); if (!o) return;
@@ -2042,7 +2061,19 @@
 
             if (unsubscribeRafflesListener) unsubscribeRafflesListener();
             unsubscribeRafflesListener = fbDb.collection('raffles').onSnapshot((snap) => {
-                if (!snap.empty) { db.raffles = snap.docs.map(d => ({ id: d.id, ...d.data() })); saveDB(); renderRafflesGrid(); if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminRaffles(); renderAdminDashboard(); } }
+                if (!snap.empty) {
+                    db.raffles = snap.docs.map(d => {
+                        const data = d.data() || {};
+                        return {
+                            ...data,
+                            id: d.id,
+                            price: Number(data.price) || 0,
+                            totalQuotas: Math.max(1, parseInt(data.totalQuotas, 10) || 100)
+                        };
+                    });
+                    saveDB(); renderRafflesGrid();
+                    if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminRaffles(); renderAdminDashboard(); }
+                }
             }, () => setFirebaseStatus(false, 'Rifas offline'));
 
             if (unsubscribeWinnersListener) unsubscribeWinnersListener();
