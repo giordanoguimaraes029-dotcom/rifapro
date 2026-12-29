@@ -362,6 +362,8 @@
 
             <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" id="admin-content">
                 <div id="tab-dashboard" class="admin-tab space-y-6 fade-in">
+                    <div id="admin-prize-alerts" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-5 shadow-sm space-y-3"></div>
+
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                         <div>
                             <h3 class="font-bold text-slate-900 text-sm">Visão dos Indicadores</h3>
@@ -675,9 +677,12 @@
                     </div>
                     <div class="flex items-center gap-3">
                         <input type="number" id="random-qty-input" min="1" value="5" onchange="setRandomQuotaCount(this.value)" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center">
-                        <button type="button" onclick="rerollRandomQuotas()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Sortear novos números</button>
+                        <span class="text-xs font-semibold text-slate-500">Quantidade de cotas aleatórias</span>
                     </div>
-                    <div id="random-preview-numbers" class="text-xs font-mono bg-white p-3 rounded-xl border border-slate-200 text-slate-700 break-words"></div>
+                    <div class="text-xs font-semibold bg-amber-50 p-3.5 rounded-xl border border-amber-200 text-amber-800 flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+                        <span>Seus números aleatórios serão revelados <strong>somente após a confirmação do pagamento</strong>.</span>
+                    </div>
                 </div>
                 <div id="grid-mode-panel" class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
                     <div class="flex flex-wrap items-center gap-2">
@@ -711,7 +716,6 @@
         </div>
     </div>
 
-    <!-- Demais modais mantidos exatamente iguais ao original -->
     <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden fade-in">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -1057,6 +1061,14 @@
             return { enabled: false, numbers: [], description: '' };
         }
 
+        function getWinningPrizeNumbers(order, raffle = null) {
+            const r = raffle || db.raffles.find(x => x.id === order?.raffleId);
+            const prizeInfo = getRafflePrizeInfo(r);
+            if (!prizeInfo.enabled || !Array.isArray(order?.numbers)) return [];
+            const prizeSet = new Set(prizeInfo.numbers.map(Number));
+            return order.numbers.map(Number).filter(n => prizeSet.has(n));
+        }
+
         function darkenHex(hex, amount = 0.16) {
             const clean = String(hex || '').replace('#', '');
             if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#b91c1c';
@@ -1251,13 +1263,24 @@
             if (!o) return;
             const r = db.raffles.find(x => x.id === o.raffleId);
             const totalQuotas = r ? r.totalQuotas : 100;
-            const formatted = (o.numbers || []).map(n => padNumber(n, totalQuotas));
+            const isRandom = r?.selectionMode === 'random';
+            const hideNumbers = !currentUser && isRandom && o.status !== 'pago';
+            const winningSet = new Set(getWinningPrizeNumbers(o, r));
+            const formatted = (o.numbers || []).map(n => ({ raw: Number(n), label: padNumber(n, totalQuotas), isPrize: winningSet.has(Number(n)) }));
+
             document.getElementById('oq-title').textContent = `Cotas do Pedido ${o.id}`;
             document.getElementById('oq-meta').innerHTML = `<p><strong>Cliente:</strong> ${escapeHtml(o.name || '-')}</p><p><strong>Campanha:</strong> ${escapeHtml(o.raffleTitle || o.raffleId)}</p><p><strong>Status:</strong> <span class="uppercase font-bold">${escapeHtml(o.status)}</span> • <strong>Total:</strong> ${formatMoney(o.total)}</p>`;
-            document.getElementById('oq-numbers-grid').innerHTML = formatted.length
-                ? formatted.map(n => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-slate-800">${escapeHtml(n)}</span>`).join('')
-                : `<span class="text-xs text-slate-400">Sem cotas registradas.</span>`;
-            document.getElementById('oq-copy-btn').onclick = () => copyText(formatted.join(', '), 'Números copiados!');
+
+            if (hideNumbers) {
+                document.getElementById('oq-numbers-grid').innerHTML = `<span class="text-xs font-semibold text-amber-800">Este pedido possui ${(o.numbers || []).length} cota(s) aleatória(s). Os números serão exibidos somente após a confirmação do pagamento.</span>`;
+                document.getElementById('oq-copy-btn').classList.add('hidden');
+            } else {
+                document.getElementById('oq-copy-btn').classList.remove('hidden');
+                document.getElementById('oq-numbers-grid').innerHTML = formatted.length
+                    ? formatted.map(item => `<span class="px-2.5 py-1 rounded-lg ${item.isPrize ? 'bg-amber-400 text-slate-900 border-amber-500 ring-2 ring-amber-500' : 'bg-white border-slate-200 text-slate-800'} border font-mono text-xs font-bold">${item.isPrize ? '🏆 ' : ''}${escapeHtml(item.label)}</span>`).join('')
+                    : `<span class="text-xs text-slate-400">Sem cotas registradas.</span>`;
+                document.getElementById('oq-copy-btn').onclick = () => copyText(formatted.map(x => x.label).join(', '), 'Números copiados!');
+            }
             openModal('modal-order-quotas');
         }
 
@@ -1558,7 +1581,6 @@
             input.max = String(maxPerOrder);
             input.value = count;
             selectedNumbers = pickRandomAvailableQuotas(r, count);
-            document.getElementById('random-preview-numbers').textContent = selectedNumbers.length ? 'Cotas: ' + selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ') : 'Sem cotas livres.';
             updateSelectedSummary();
         }
 
@@ -1567,14 +1589,12 @@
             const input = document.getElementById('random-qty-input');
             const current = Math.max(0, parseInt(input?.value, 10) || selectedNumbers.length || 0);
             const minPerOrder = getRaffleMinPerOrder(r);
-            const maxPerOrder = getRaffleMaxPerOrder(r);
             const stats = getRaffleStats(r.id);
             const base = stats.availableCount >= minPerOrder ? Math.max(current, minPerOrder) : current;
-            const nextQty = Math.min(base + (parseInt(delta, 10) || 0), maxPerOrder, stats.availableCount);
+            const nextQty = base + (parseInt(delta, 10) || 0);
             setRandomQuotaCount(nextQty);
         }
 
-        function rerollRandomQuotas() { setRandomQuotaCount(document.getElementById('random-qty-input').value); }
         function renderQuotasGrid() {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
             const stats = getRaffleStats(currentRaffleId), start = currentGridPage * GRID_PAGE_SIZE + 1, end = Math.min(r.totalQuotas, (currentGridPage + 1) * GRID_PAGE_SIZE);
@@ -1640,7 +1660,9 @@
             const { total, disc } = computeOrderTotal(r, selectedNumbers.length);
             document.getElementById('checkout-summary-raffle').textContent = r.title;
             const formattedCheckoutNums = selectedNumbers.map(n => padNumber(n, r.totalQuotas));
-            document.getElementById('checkout-summary-numbers').textContent = formattedCheckoutNums.length > 30 ? `${formattedCheckoutNums.slice(0, 30).join(', ')} ... (+${formattedCheckoutNums.length - 30} números)` : formattedCheckoutNums.join(', ');
+            document.getElementById('checkout-summary-numbers').textContent = (r.selectionMode === 'random')
+                ? `${selectedNumbers.length} cota(s) aleatória(s) — os números serão exibidos somente após a confirmação do pagamento.`
+                : (formattedCheckoutNums.length > 30 ? `${formattedCheckoutNums.slice(0, 30).join(', ')} ... (+${formattedCheckoutNums.length - 30} números)` : formattedCheckoutNums.join(', '));
             document.getElementById('checkout-summary-total').textContent = formatMoney(total) + (disc.active ? ` (${disc.pct}% desc.)` : '');
             document.getElementById('checkout-ttl-notice').textContent = `Reserva válida por ${ttl} minutos.`;
             loadBuyerPrefs(); closeModal('modal-raffle-detail'); openModal('modal-checkout');
@@ -1950,6 +1972,32 @@
             document.getElementById('kpi-paid-orders').textContent = paid.length;
             document.getElementById('kpi-pending-orders').textContent = scopedOrders.filter(o => o.status === 'pendente').length;
             document.getElementById('kpi-quotas-sub').textContent = selectedRaffle ? `De ${selectedRaffle.totalQuotas} cotas nesta rifa` : 'Em todas as campanhas';
+
+            const prizeAlertsEl = document.getElementById('admin-prize-alerts');
+            if (prizeAlertsEl) {
+                const winners = [];
+                db.orders.filter(o => o.status === 'pago').forEach(o => {
+                    const r = db.raffles.find(x => x.id === o.raffleId);
+                    const winNums = getWinningPrizeNumbers(o, r);
+                    if (winNums.length) {
+                        const prizeInfo = getRafflePrizeInfo(r);
+                        winners.push({
+                            order: o,
+                            raffleTitle: r?.title || o.raffleTitle || o.raffleId,
+                            prizeDesc: prizeInfo.description || 'Cota premiada',
+                            numbers: winNums.map(n => '#' + padNumber(n, r ? r.totalQuotas : 100)).join(', ')
+                        });
+                    }
+                });
+                if (winners.length) {
+                    prizeAlertsEl.classList.remove('hidden');
+                    prizeAlertsEl.innerHTML = `<div class="flex items-center justify-between gap-2"><h3 class="font-extrabold text-amber-900 text-sm flex items-center gap-2">🏆 Cotas Premiadas Adquiridas (${winners.length})</h3><button type="button" onclick="showAdminTab('orders')" class="text-xs font-bold text-amber-800 underline">Ver em Pedidos</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${winners.map(w => `<div class="bg-white border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-3"><div class="text-xs"><p class="font-bold text-slate-900">${escapeHtml(w.order.name || 'Cliente')} <span class="font-mono text-slate-500">(${escapeHtml(w.order.id)})</span></p><p class="text-slate-600">${escapeHtml(w.raffleTitle)} • ${escapeHtml(w.prizeDesc)}</p><p class="font-mono font-black text-amber-700 mt-0.5">Número(s): ${escapeHtml(w.numbers)}</p></div><button type="button" onclick="openOrderQuotasModal('${escapeHtml(w.order.id)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shrink-0">Ver</button></div>`).join('')}</div>`;
+                } else {
+                    prizeAlertsEl.classList.add('hidden');
+                    prizeAlertsEl.innerHTML = '';
+                }
+            }
+
             document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.length
                 ? db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(r.title)}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('')
                 : `<p class="text-xs text-slate-400">Nenhuma campanha cadastrada.</p>`;
@@ -2145,7 +2193,10 @@
             document.getElementById('admin-orders-table').innerHTML = list.map(o => {
                 const phoneDigits = String(o.phone || '').replace(/\D/g, '');
                 const waUrl = phoneDigits ? `https://wa.me/${phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits}?text=${encodeURIComponent(`Olá ${o.name}! Seu pedido ${o.id} no valor de ${formatMoney(o.total)} está pendente. Podemos confirmar?`)}` : '';
-                return `<tr><td class="px-4 py-3 font-mono text-xs">${escapeHtml(o.id)}</td><td class="px-4 py-3">${escapeHtml(o.name)}</td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs"><button onclick="openOrderQuotasModal('${escapeHtml(o.id)}')" class="underline font-bold text-brand">${o.numbers?.length || 0} ver</button></td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold ${o.status === 'pago' ? 'text-emerald-600' : o.status === 'pendente' ? 'text-amber-600' : 'text-red-500'}">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">${o.status === 'pendente' && waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">Cobrar</a>` : ''}${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`;
+                const r = db.raffles.find(x => x.id === o.raffleId);
+                const winNums = getWinningPrizeNumbers(o, r);
+                const prizeBadge = winNums.length ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">🏆 Cota Premiada</span>` : '';
+                return `<tr><td class="px-4 py-3 font-mono text-xs">${escapeHtml(o.id)}</td><td class="px-4 py-3">${escapeHtml(o.name)}${prizeBadge}</td><td class="px-4 py-3 text-xs">${escapeHtml(o.raffleTitle || o.raffleId)}</td><td class="px-4 py-3 text-xs"><button onclick="openOrderQuotasModal('${escapeHtml(o.id)}')" class="underline font-bold ${winNums.length ? 'text-amber-700' : 'text-brand'}">${o.numbers?.length || 0} ver${winNums.length ? ' ★' : ''}</button></td><td class="px-4 py-3 font-bold">${formatMoney(o.total)}</td><td class="px-4 py-3 text-xs uppercase font-bold ${o.status === 'pago' ? 'text-emerald-600' : o.status === 'pendente' ? 'text-amber-600' : 'text-red-500'}">${escapeHtml(o.status)}</td><td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">${o.status === 'pendente' && waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">Cobrar</a>` : ''}${o.status === 'pendente' ? `<button onclick="setOrderStatus('${escapeHtml(o.id)}','pago')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Aprovar</button>` : ''}<button onclick="setOrderStatus('${escapeHtml(o.id)}','cancelado')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs">Liberar</button><button onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs">Excluir</button></td></tr>`;
             }).join('');
             lucide.createIcons();
         }
