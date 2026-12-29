@@ -1,6 +1,3 @@
-// Rota Serverless da Vercel: POST /api/webhook-mp
-// Recebe a notificação do Mercado Pago, valida o pagamento e atualiza pedido + cotas no Firestore.
-
 import crypto from 'crypto';
 import admin from 'firebase-admin';
 
@@ -30,7 +27,6 @@ if (!admin.apps.length) {
 function verifySignature(req, paymentId) {
     const secret = process.env.MP_WEBHOOK_SECRET;
     if (!secret) {
-        // Em produção, exija o segredo configurado; em desenvolvimento local, permita teste.
         return process.env.VERCEL_ENV !== 'production';
     }
 
@@ -50,6 +46,7 @@ function verifySignature(req, paymentId) {
         ? String(paymentId).toLowerCase()
         : String(paymentId);
 
+    // Formato exato esperado pelo webhook v1 do Mercado Pago
     const manifest = `id:${normalizedId};request-id:${xRequestId};ts:${parts.ts};`;
     const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
 
@@ -73,7 +70,8 @@ export default async function handler(req, res) {
         const topic = req.body?.type || req.query?.type || req.query?.topic;
         const paymentId = req.body?.data?.id || req.query?.['data.id'] || req.query?.id;
 
-        if (topic && topic !== 'payment') {
+        // Permite eventos do tipo payment.created, payment.updated, etc.
+        if (topic && !topic.startsWith('payment')) {
             return res.status(200).send('IGNORED_TOPIC');
         }
         if (!paymentId) {
@@ -158,7 +156,7 @@ export default async function handler(req, res) {
 
             if (!orderSnap.exists) return;
 
-            // Idempotência: se este mpPaymentId já foi processado, não reaplica.
+            // Idempotência
             if (paymentSnap.exists && paymentSnap.data()?.processed === true) {
                 return;
             }
