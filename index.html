@@ -78,16 +78,42 @@
         }
 
         @media print {
-            body * { visibility: hidden !important; }
-            #receipt-printable, #receipt-printable * { visibility: visible !important; }
-            #receipt-printable {
-                position: fixed; left: 0; top: 0; width: 100%;
-                background: #fff !important; padding: 24px !important;
+            @page {
+                size: auto;
+                margin: 12mm;
+            }
+
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
+            }
+
+            #public-view,
+            #admin-view,
+            #toast-container,
+            [id^="modal-"] {
+                display: none !important;
+            }
+
+            #print-only-sheet {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                color: #0f172a !important;
+                page-break-after: avoid;
+                break-after: page;
             }
         }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+    <div id="print-only-sheet" class="hidden" aria-hidden="true"></div>
     <div id="toast-container"></div>
 
     <!-- =================================================================== -->
@@ -384,9 +410,15 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                            <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-brand"></i> Progresso das Campanhas Ativas</h3>
-                            <div id="dashboard-chart-bars" class="space-y-4"></div>
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                            <div>
+                                <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-brand"></i> Progresso das Campanhas Ativas</h3>
+                                <div id="dashboard-chart-bars" class="space-y-4"></div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100">
+                                <h4 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i> Resumo Financeiro por Campanha</h4>
+                                <div id="dashboard-campaign-metrics" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            </div>
                         </div>
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="zap" class="w-5 h-5 text-amber-500"></i> Ações Rápidas</h3>
@@ -411,13 +443,15 @@
 
                 <div id="tab-orders" class="admin-tab hidden space-y-5 fade-in">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Filtre, lance pedidos manuais, cobre no WhatsApp ou exporte CSV.</p></div>
+                        <div><h3 class="font-bold text-slate-900 text-lg">Gerenciar Pedidos</h3><p class="text-sm text-slate-500">Filtre, lance pedidos manuais, cobre no WhatsApp, libere em lote ou exporte CSV.</p></div>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="openManualOrderModal()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> Pedido Manual / Cortesia</button>
+                            <button onclick="releaseFilteredPendingOrders()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="timer-off" class="w-4 h-4"></i> Liberar Pendentes Expirados</button>
+                            <button onclick="copyFilteredPhones()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="phone" class="w-4 h-4"></i> Copiar Telefones</button>
                             <button onclick="exportOrdersCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-2 shadow-sm"><i data-lucide="download" class="w-4 h-4"></i> Exportar CSV</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <input type="text" id="admin-order-search" oninput="renderAdminOrders()" placeholder="Buscar nome, telefone, CPF ou ID..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
                         <select id="admin-order-raffle-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium"><option value="todas">Todas as Campanhas</option></select>
                         <select id="admin-order-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
@@ -425,6 +459,11 @@
                             <option value="pago">Apenas Pagos</option>
                             <option value="pendente">Apenas Pendentes</option>
                             <option value="cancelado">Cancelados / Expirados</option>
+                        </select>
+                        <select id="admin-order-origin-filter" onchange="renderAdminOrders()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                            <option value="todas">Todas as Origens</option>
+                            <option value="pix">PIX / Site</option>
+                            <option value="manual">Manual / Cortesia</option>
                         </select>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -551,6 +590,10 @@
                                 <option value="3º Reserva">3º Reserva</option>
                             </select>
                         </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 mt-4">
+                            <input type="checkbox" id="draw-close-raffle" checked class="w-4 h-4 accent-amber-500">
+                            Encerrar campanha automaticamente ao salvar 1º Ganhador
+                        </label>
                         <div class="my-8 p-8 rounded-3xl bg-slate-900 text-white">
                             <p id="draw-position-label" class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">1º Ganhador</p>
                             <div id="draw-display-number" class="text-6xl font-black tracking-widest text-emerald-400 font-mono">---</div>
@@ -566,6 +609,10 @@
                 </div>
 
                 <div id="tab-audit" class="admin-tab hidden space-y-5 fade-in max-w-5xl">
+                    <div class="flex items-center justify-between">
+                        <div><h3 class="font-bold text-slate-900 text-lg">Log de Auditoria</h3><p class="text-xs text-slate-500">Registro de ações administrativas e hashes de sorteio.</p></div>
+                        <button onclick="exportAuditCSV()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar CSV</button>
+                    </div>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm">
@@ -743,7 +790,7 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="window.print()" class="py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Imprimir Recibo</button>
+                    <button type="button" onclick="printReceipt()" class="py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Imprimir Recibo</button>
                     <button onclick="closeModal('modal-pix')" class="py-3 rounded-xl bg-brand text-white font-bold text-sm">Concluir</button>
                 </div>
             </div>
@@ -893,13 +940,17 @@
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex gap-2">
-                    <input type="number" id="qm-number-input" min="1" placeholder="Número da cota" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                    <input type="text" id="qm-number-input" placeholder="Número ou faixa (ex: 7 ou 1-20)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
                     <button type="button" onclick="inspectQuota()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Consultar</button>
                 </div>
-                <div id="qm-result" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700">Digite um número para consultar.</div>
+                <div id="qm-result" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700">Digite um número ou intervalo para consultar.</div>
                 <div class="flex gap-2">
                     <button type="button" onclick="toggleBlockQuota(true)" class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold">Bloquear</button>
                     <button type="button" onclick="toggleBlockQuota(false)" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Desbloquear</button>
+                </div>
+                <div class="pt-2 border-t border-slate-100">
+                    <p class="text-xs font-bold text-slate-500 uppercase mb-2">Cotas bloqueadas nesta campanha</p>
+                    <div id="qm-blocked-list" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto text-xs"></div>
                 </div>
             </div>
         </div>
@@ -1008,6 +1059,35 @@
             badge.innerHTML = `<span class="w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${escapeHtml(text)}`;
         }
 
+        function printReceipt() {
+            const source = document.getElementById('receipt-printable');
+            const sheet = document.getElementById('print-only-sheet');
+            if (!source || !sheet) {
+                window.print();
+                return;
+            }
+
+            sheet.innerHTML = '';
+            const clone = source.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.classList.remove('hidden');
+            sheet.appendChild(clone);
+
+            let cleaned = false;
+            const cleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
+                sheet.innerHTML = '';
+                sheet.classList.add('hidden');
+                window.removeEventListener('afterprint', cleanup);
+            };
+
+            window.addEventListener('afterprint', cleanup);
+            sheet.classList.remove('hidden');
+            window.print();
+            setTimeout(cleanup, 1500);
+        }
+
         const DEFAULT_TERMS = `1. Participação: Reserva válida pelo prazo da campanha.\n2. Confirmação: Automática via Mercado Pago.\n3. Sorteio: Apenas cotas pagas.`;
         const DEFAULT_DATA = {
             config: {
@@ -1029,6 +1109,7 @@
 
         let db = loadDB();
         let publicCotasByRaffle = {};
+        let hasManualSiteConfigOverride = false;
         let activeRaffleFilter = 'todas', currentRaffleId = null, currentGridPage = 0, selectedNumbers = [], activeOrderForPix = null, pixTimerInterval = null, lastDrawnResult = null;
         let lastMyOrdersPool = [], managingRaffleId = null, isCreatingPix = false;
 
@@ -1265,10 +1346,35 @@
             };
         }
 
-        function getAvailableQuotas(raffle) {
-            const stats = getRaffleStats(raffle.id), blocked = new Set([...stats.paid, ...stats.reserved, ...stats.blocked]), list = [];
-            for (let i = 1; i <= raffle.totalQuotas; i++) if (!blocked.has(i)) list.push(i);
-            return list;
+        function pickRandomAvailableQuotas(raffle, qty, excludeSet = new Set()) {
+            const stats = getRaffleStats(raffle.id);
+            const occupied = new Set([...stats.paid, ...stats.reserved, ...stats.blocked, ...excludeSet]);
+            const total = raffle.totalQuotas;
+            if (occupied.size >= total) return [];
+
+            // Para campanhas grandes, evita alocar um array gigante de 100k números na memória do celular
+            if (total > 25000) {
+                const picked = [];
+                const seen = new Set();
+                const target = Math.min(qty, total - occupied.size);
+                let guards = 0;
+                while (picked.length < target && guards < target * 40 + 500) {
+                    const candidate = secureRandomIndex(total) + 1;
+                    if (!occupied.has(candidate) && !seen.has(candidate)) {
+                        seen.add(candidate);
+                        picked.push(candidate);
+                    }
+                    guards++;
+                }
+                if (picked.length === target) return picked.sort((a, b) => a - b);
+            }
+
+            const avail = [];
+            for (let i = 1; i <= total; i++) if (!occupied.has(i)) avail.push(i);
+            const out = [];
+            const count = Math.min(qty, avail.length);
+            for (let i = 0; i < count; i++) out.push(avail.splice(secureRandomIndex(avail.length), 1)[0]);
+            return out.sort((a, b) => a - b);
         }
 
         function filterRaffles(status) {
@@ -1313,7 +1419,7 @@
 
         function renderWinnersGrid() {
             const grid = document.getElementById('winners-grid');
-            grid.innerHTML = db.winners.length ? db.winners.map(w => `<div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/dc2626?text=G')}" onerror="this.src='https://placehold.co/150x150/0f172a/dc2626?text=G'" class="w-16 h-16 rounded-2xl object-cover"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">${escapeHtml(w.position || 'Ganhador')} • ${escapeHtml(w.number)}</span><h4 class="font-bold text-slate-900 mt-1">${escapeHtml(w.name)}</h4><p class="text-xs font-semibold text-brand">${escapeHtml(w.prize)}</p></div></div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
+            grid.innerHTML = db.winners.length ? db.winners.map(w => `<div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(w.photo || 'https://placehold.co/150x150/0f172a/dc2626?text=G')}" onerror="this.src='https://placehold.co/150x150/0f172a/dc2626?text=G'" class="w-16 h-16 rounded-2xl object-cover"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">${escapeHtml(w.position || 'Ganhador')} • ${escapeHtml(w.number)}</span><h4 class="font-bold text-slate-900 mt-1">${escapeHtml(w.name)}</h4><p class="text-xs font-semibold text-brand">${escapeHtml(w.prize)}</p>${w.auditHash ? `<p class="text-[10px] font-mono text-slate-400 mt-0.5 truncate max-w-[200px]" title="${escapeHtml(w.auditHash)}">SHA-256: ${escapeHtml(w.auditHash.slice(0, 12))}...</p>` : ''}</div></div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400">Nenhum ganhador cadastrado ainda.</div>`;
             lucide.createIcons();
         }
 
@@ -1378,7 +1484,7 @@
 
             if (mode === 'random') {
                 document.getElementById('random-mode-panel').classList.remove('hidden'); document.getElementById('grid-mode-panel').classList.add('hidden');
-                setRandomQuotaCount(Math.min(5, getAvailableQuotas(r).length));
+                setRandomQuotaCount(Math.min(5, stats.availableCount));
             } else {
                 document.getElementById('random-mode-panel').classList.add('hidden'); document.getElementById('grid-mode-panel').classList.remove('hidden');
                 setupGridPagination(r); renderQuotasGrid();
@@ -1407,11 +1513,10 @@
         }
         function setRandomQuotaCount(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
-            const avail = getAvailableQuotas(r), count = Math.max(0, Math.min(parseInt(qty, 10) || 0, avail.length));
+            const stats = getRaffleStats(r.id);
+            const count = Math.max(0, Math.min(parseInt(qty, 10) || 0, stats.availableCount));
             document.getElementById('random-qty-input').value = count;
-            const copy = [...avail]; selectedNumbers = [];
-            for (let i = 0; i < count; i++) selectedNumbers.push(copy.splice(secureRandomIndex(copy.length), 1)[0]);
-            selectedNumbers.sort((a,b) => a - b);
+            selectedNumbers = pickRandomAvailableQuotas(r, count);
             document.getElementById('random-preview-numbers').textContent = selectedNumbers.length ? 'Cotas: ' + selectedNumbers.map(n => padNumber(n, r.totalQuotas)).join(', ') : 'Sem cotas livres.';
             updateSelectedSummary();
         }
@@ -1433,9 +1538,9 @@
         function toggleQuota(num) { selectedNumbers = selectedNumbers.includes(num) ? selectedNumbers.filter(n => n !== num) : [...selectedNumbers, num].sort((a,b) => a - b); renderQuotasGrid(); updateSelectedSummary(); }
         function selectRandomQuotas(qty) {
             const r = db.raffles.find(x => x.id === currentRaffleId); if (!r) return;
-            const avail = getAvailableQuotas(r).filter(n => !selectedNumbers.includes(n));
-            for (let i = 0; i < Math.min(qty, avail.length); i++) selectedNumbers.push(avail.splice(secureRandomIndex(avail.length), 1)[0]);
-            selectedNumbers.sort((a,b) => a - b); renderQuotasGrid(); updateSelectedSummary();
+            const extra = pickRandomAvailableQuotas(r, qty, new Set(selectedNumbers));
+            selectedNumbers = [...new Set([...selectedNumbers, ...extra])].sort((a,b) => a - b);
+            renderQuotasGrid(); updateSelectedSummary();
         }
         function clearSelectedQuotas() { selectedNumbers = []; renderQuotasGrid(); updateSelectedSummary(); }
 
@@ -1527,8 +1632,27 @@
         async function checkOrderStatusNow() {
             if (!activeOrderForPix || !fbDb) return showToast('Aguardando confirmação automática...', 'info');
             const snap = await fbDb.collection('orders').doc(activeOrderForPix.id).get().catch(() => null);
-            if (snap?.exists && snap.data()?.status === 'pago') showToast('Pagamento confirmado!');
-            else showToast('Ainda pendente no Mercado Pago. Tente novamente em alguns segundos.', 'info');
+            if (snap?.exists && snap.data()?.status === 'pago') {
+                const data = snap.data();
+                const r = db.raffles.find(x => x.id === activeOrderForPix.raffleId) || { title: activeOrderForPix.raffleTitle || 'Campanha', totalQuotas: 100 };
+                showReceiptForOrder(activeOrderForPix.id, r, data);
+                showToast('Pagamento confirmado!');
+            } else {
+                showToast('Ainda pendente no Mercado Pago. Tente novamente em alguns segundos.', 'info');
+            }
+        }
+
+        function showReceiptForOrder(orderId, raffle, data) {
+            if (getLastPendingOrderId() === orderId) setLastPendingOrderId('');
+            if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
+            navigator.vibrate?.(200);
+            document.getElementById('pix-waiting-state').classList.add('hidden');
+            document.getElementById('pix-paid-state').classList.remove('hidden');
+            document.getElementById('receipt-order-id').textContent = orderId;
+            document.getElementById('receipt-raffle').textContent = raffle.title;
+            document.getElementById('receipt-numbers').textContent = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas)).join(', ');
+            document.getElementById('receipt-total').textContent = formatMoney(data.total);
+            renderRafflesGrid();
         }
 
         async function createOrderAndShowPix(e) {
@@ -1553,7 +1677,7 @@
             const ttlMs = (Math.max(1, parseInt(r.reservationMinutes, 10) || DEFAULT_RESERVATION_MINUTES)) * 60 * 1000;
             const { total } = computeOrderTotal(r, selectedNumbers.length);
             const orderId = generateOrderId(), expiresAt = Date.now() + ttlMs;
-            const newOrder = { id: orderId, raffleId: r.id, raffleTitle: r.title, name, phone, email, cpf: cpfRaw, numbers: [...selectedNumbers], total, status: 'pendente', date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
+            const newOrder = { id: orderId, raffleId: r.id, raffleTitle: r.title, origin: 'pix', name, phone, email, cpf: cpfRaw, numbers: [...selectedNumbers], total, status: 'pendente', date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
 
             if (fbDb) {
                 try {
@@ -1613,16 +1737,7 @@
                 if (!snap.exists) return;
                 const data = snap.data();
                 if (data.status === 'pago') {
-                    if (getLastPendingOrderId() === orderId) setLastPendingOrderId('');
-                    if (pixTimerInterval) { clearInterval(pixTimerInterval); pixTimerInterval = null; }
-                    navigator.vibrate?.(200);
-                    document.getElementById('pix-waiting-state').classList.add('hidden');
-                    document.getElementById('pix-paid-state').classList.remove('hidden');
-                    document.getElementById('receipt-order-id').textContent = orderId;
-                    document.getElementById('receipt-raffle').textContent = raffle.title;
-                    document.getElementById('receipt-numbers').textContent = (data.numbers || []).map(n => padNumber(n, raffle.totalQuotas)).join(', ');
-                    document.getElementById('receipt-total').textContent = formatMoney(data.total);
-                    renderRafflesGrid();
+                    showReceiptForOrder(orderId, raffle, data);
                 }
             }, (err) => {
                 console.warn('Erro ao ouvir aprovação do pedido:', err);
@@ -1790,17 +1905,41 @@
 
         function renderAdminDashboard() {
             const paid = db.orders.filter(o => o.status === 'pago');
-            document.getElementById('kpi-revenue').textContent = formatMoney(paid.reduce((s, o) => s + (Number(o.total) || 0), 0));
-            document.getElementById('kpi-quotas').textContent = paid.reduce((s, o) => s + (o.numbers?.length || 0), 0);
+            const totalRevenue = paid.reduce((s, o) => s + (Number(o.total) || 0), 0);
+            const totalSoldQuotas = paid.reduce((s, o) => s + (o.numbers?.length || 0), 0);
+            document.getElementById('kpi-revenue').textContent = formatMoney(totalRevenue);
+            document.getElementById('kpi-quotas').textContent = totalSoldQuotas;
             document.getElementById('kpi-paid-orders').textContent = paid.length;
             document.getElementById('kpi-pending-orders').textContent = db.orders.filter(o => o.status === 'pendente').length;
+
             document.getElementById('dashboard-chart-bars').innerHTML = db.raffles.length
                 ? db.raffles.map(r => `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(r.title)}</span><span class="text-brand">${getRaffleStats(r.id).soldPercent}%</span></div><div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand" style="width:${getRaffleStats(r.id).soldPercent}%"></div></div></div>`).join('')
                 : `<p class="text-xs text-slate-400">Nenhuma campanha cadastrada.</p>`;
+
+            document.getElementById('dashboard-campaign-metrics').innerHTML = db.raffles.length
+                ? db.raffles.map(r => {
+                    const rOrders = db.orders.filter(o => o.raffleId === r.id);
+                    const rPaid = rOrders.filter(o => o.status === 'pago');
+                    const rPending = rOrders.filter(o => o.status === 'pendente');
+                    const rRevenue = rPaid.reduce((s, o) => s + (Number(o.total) || 0), 0);
+                    const rCourtesy = rPaid.filter(o => Number(o.total) === 0 || o.origin === 'cortesia').length;
+                    const ticket = rPaid.length ? rRevenue / rPaid.length : 0;
+                    return `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-xs text-slate-900 truncate">${escapeHtml(r.title)}</p>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-slate-200">${escapeHtml(r.status)}</span>
+                        </div>
+                        <p class="text-sm font-black text-emerald-700">${formatMoney(rRevenue)}</p>
+                        <p class="text-[11px] text-slate-500">Pagos: ${rPaid.length} • Pendentes: ${rPending.length} • Cortesias: ${rCourtesy}</p>
+                        <p class="text-[11px] text-slate-500">Ticket médio: ${formatMoney(ticket)}</p>
+                    </div>`;
+                }).join('')
+                : `<p class="text-xs text-slate-400 col-span-full">Sem métricas por campanha ainda.</p>`;
         }
+
         function renderAdminRaffles() {
             document.getElementById('admin-raffles-list').innerHTML = db.raffles.length
-                ? db.raffles.map(r => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(r.image)}" onerror="this.src='https://placehold.co/150x100/0f172a/dc2626?text=P'" class="w-24 h-16 rounded-xl object-cover"><div class="flex-1"><h4 class="font-bold">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">${formatMoney(r.price)} • ${r.totalQuotas} cotas • ${escapeHtml(getDrawTypeLabel(r.drawType))}</p></div><div class="flex gap-2"><button onclick="openQuotaManager('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold">Cotas</button><button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button><button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button></div></div>`).join('')
+                ? db.raffles.map(r => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center gap-4"><img src="${escapeHtml(r.image)}" onerror="this.src='https://placehold.co/150x100/0f172a/dc2626?text=P'" class="w-24 h-16 rounded-xl object-cover"><div class="flex-1"><h4 class="font-bold">${escapeHtml(r.title)}</h4><p class="text-xs text-slate-500">${formatMoney(r.price)} • ${r.totalQuotas} cotas • ${escapeHtml(getDrawTypeLabel(r.drawType))} • ${escapeHtml(r.status)}</p></div><div class="flex gap-2"><button onclick="openQuotaManager('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold">Cotas</button><button onclick="openRaffleEditor('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold">Editar</button><button onclick="deleteRaffle('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Excluir</button></div></div>`).join('')
                 : `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">Nenhuma rifa criada ainda. Clique em "Criar Nova Rifa" para começar.</div>`;
             lucide.createIcons();
         }
@@ -1866,17 +2005,66 @@
             renderAdminRaffles(); renderRafflesGrid();
             showToast('Campanha excluída.');
         }
-        function openQuotaManager(raffleId) { managingRaffleId = raffleId; openModal('modal-quota-manager'); }
+
+        function parseQuotaInputRange(raw, maxTotal) {
+            const cleaned = String(raw || '').trim();
+            if (!cleaned) return [];
+            const nums = new Set();
+            cleaned.split(',').forEach(part => {
+                const p = part.trim();
+                const rangeMatch = p.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (rangeMatch) {
+                    const start = Math.max(1, parseInt(rangeMatch[1], 10));
+                    const end = Math.min(maxTotal, parseInt(rangeMatch[2], 10));
+                    if (start <= end && end - start <= 1000) {
+                        for (let i = start; i <= end; i++) nums.add(i);
+                    }
+                } else {
+                    const n = parseInt(p, 10);
+                    if (Number.isFinite(n) && n >= 1 && n <= maxTotal) nums.add(n);
+                }
+            });
+            return [...nums].sort((a, b) => a - b);
+        }
+
+        function renderQuotaManagerBlockedList(r) {
+            const el = document.getElementById('qm-blocked-list');
+            if (!el || !r) return;
+            const blocked = (r.blockedQuotas || []).map(Number).sort((a, b) => a - b);
+            el.innerHTML = blocked.length
+                ? blocked.map(n => `<button type="button" onclick="document.getElementById('qm-number-input').value='${n}';inspectQuota();" class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono font-bold">#${padNumber(n, r.totalQuotas)}</button>`).join('')
+                : `<span class="text-slate-400">Nenhuma cota bloqueada.</span>`;
+        }
+
+        function openQuotaManager(raffleId) {
+            managingRaffleId = raffleId;
+            const r = db.raffles.find(x => x.id === raffleId);
+            document.getElementById('qm-title').textContent = `Gestão de Cotas • ${r?.title || raffleId}`;
+            document.getElementById('qm-number-input').value = '';
+            document.getElementById('qm-result').textContent = 'Digite um número ou faixa (ex: 7 ou 1-20) para consultar.';
+            renderQuotaManagerBlockedList(r);
+            openModal('modal-quota-manager');
+        }
         function inspectQuota() {
-            const r = db.raffles.find(x => x.id === managingRaffleId), num = parseInt(document.getElementById('qm-number-input').value, 10);
-            if (!r || !Number.isFinite(num)) return;
-            const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
-            document.getElementById('qm-result').textContent = order ? `Cota #${num}: ${order.status.toUpperCase()} (${order.name})` : (r.blockedQuotas || []).includes(num) ? `Cota #${num}: BLOQUEADA` : `Cota #${num}: LIVRE`;
+            const r = db.raffles.find(x => x.id === managingRaffleId); if (!r) return;
+            const nums = parseQuotaInputRange(document.getElementById('qm-number-input').value, r.totalQuotas);
+            if (!nums.length) return;
+            if (nums.length === 1) {
+                const num = nums[0];
+                const order = db.orders.find(o => o.raffleId === r.id && o.status !== 'cancelado' && (o.numbers || []).includes(num));
+                document.getElementById('qm-result').textContent = order ? `Cota #${num}: ${order.status.toUpperCase()} (${order.name} • ${order.id})` : (r.blockedQuotas || []).includes(num) ? `Cota #${num}: BLOQUEADA` : `Cota #${num}: LIVRE`;
+            } else {
+                const blockedSet = new Set((r.blockedQuotas || []).map(Number));
+                const blockedInRange = nums.filter(n => blockedSet.has(n));
+                document.getElementById('qm-result').textContent = `Intervalo de ${nums.length} cota(s) (${nums[0]} a ${nums[nums.length - 1]}): ${blockedInRange.length} bloqueada(s).`;
+            }
         }
         async function toggleBlockQuota(block) {
-            const r = db.raffles.find(x => x.id === managingRaffleId), num = parseInt(document.getElementById('qm-number-input').value, 10);
-            if (!r || !Number.isFinite(num)) return;
-            const set = new Set(r.blockedQuotas || []); block ? set.add(num) : set.delete(num);
+            const r = db.raffles.find(x => x.id === managingRaffleId); if (!r) return;
+            const nums = parseQuotaInputRange(document.getElementById('qm-number-input').value, r.totalQuotas);
+            if (!nums.length) return showToast('Informe um número ou faixa válida.', 'error');
+            const set = new Set((r.blockedQuotas || []).map(Number));
+            nums.forEach(num => block ? set.add(num) : set.delete(num));
             const updated = [...set].sort((a,b) => a - b);
             if (fbDb) {
                 try {
@@ -1886,7 +2074,8 @@
                 }
             }
             r.blockedQuotas = updated; saveDB();
-            recordAudit(block ? 'BLOQUEAR_COTA' : 'DESBLOQUEAR_COTA', `${r.id} • Cota #${num}`);
+            recordAudit(block ? 'BLOQUEAR_COTA' : 'DESBLOQUEAR_COTA', `${r.id} • ${nums.length} cota(s)`);
+            renderQuotaManagerBlockedList(r);
             inspectQuota(); renderRafflesGrid();
         }
         function openManualOrderModal() { document.getElementById('manual-raffle-select').innerHTML = db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); openModal('modal-manual-order'); }
@@ -1904,20 +2093,28 @@
                 }
             } else {
                 const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value, 10) || 1);
-                const avail = getAvailableQuotas(r);
-                if (!avail.length) return showToast('Não há cotas livres nesta campanha.', 'error');
-                for (let i = 0; i < Math.min(qty, avail.length); i++) numbers.push(avail.splice(secureRandomIndex(avail.length), 1)[0]);
+                numbers = pickRandomAvailableQuotas(r, qty);
+                if (!numbers.length) return showToast('Não há cotas livres nesta campanha.', 'error');
             }
             const orderId = generateOrderId(), total = courtesy ? 0 : computeOrderTotal(r, numbers.length).total, expiresAt = Date.now() + 86400000;
-            const order = { id: orderId, raffleId: r.id, raffleTitle: r.title, name: document.getElementById('manual-name').value.trim(), phone: document.getElementById('manual-phone').value.trim(), cpf: document.getElementById('manual-cpf').value.trim(), numbers, total, status, date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
+            const order = { id: orderId, raffleId: r.id, raffleTitle: r.title, origin: courtesy ? 'cortesia' : 'manual', name: document.getElementById('manual-name').value.trim(), phone: document.getElementById('manual-phone').value.trim(), cpf: document.getElementById('manual-cpf').value.trim(), numbers, total, status, date: new Date().toLocaleString('pt-BR'), createdAtMs: Date.now(), expiresAt };
             if (fbDb) {
                 try {
-                    const batch = fbDb.batch();
-                    batch.set(fbDb.collection('orders').doc(orderId), { ...order, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-                    numbers.forEach(num => {
-                        batch.set(fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)), { orderId, status, expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    await fbDb.runTransaction(async (tx) => {
+                        const orderRef = fbDb.collection('orders').doc(orderId);
+                        const lockRefs = numbers.map(num => fbDb.collection('raffles').doc(r.id).collection('cotas').doc(String(num)));
+                        const now = Date.now();
+                        for (const ref of lockRefs) {
+                            const snap = await tx.get(ref);
+                            if (snap.exists) {
+                                const d = snap.data() || {};
+                                const isExpiredPending = d.status === 'pendente' && d.expiresAt && now > d.expiresAt;
+                                if (!isExpiredPending) throw new Error(`Cota ${ref.id} já ocupada no Firestore.`);
+                            }
+                        }
+                        tx.set(orderRef, { ...order, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        for (const ref of lockRefs) tx.set(ref, { orderId, status, expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
                     });
-                    await batch.commit();
                 } catch (err) {
                     return showToast(err.message || 'Erro ao salvar cotas manuais.', 'error');
                 }
@@ -1929,8 +2126,15 @@
         }
         function populateAdminOrderRaffleFilter() { const sel = document.getElementById('admin-order-raffle-filter'); if (sel) sel.innerHTML = `<option value="todas">Todas as Campanhas</option>` + db.raffles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join(''); }
         function getFilteredAdminOrders() {
-            const st = document.getElementById('admin-order-filter').value, rf = document.getElementById('admin-order-raffle-filter').value, q = (document.getElementById('admin-order-search').value || '').trim().toLowerCase();
-            return db.orders.filter(o => (st === 'todos' || o.status === st) && (rf === 'todas' || o.raffleId === rf) && (!q || (o.name || '').toLowerCase().includes(q) || (o.id || '').toLowerCase().includes(q) || (o.phone || '').toLowerCase().includes(q) || (o.cpf || '').toLowerCase().includes(q)));
+            const st = document.getElementById('admin-order-filter').value;
+            const rf = document.getElementById('admin-order-raffle-filter').value;
+            const orig = document.getElementById('admin-order-origin-filter')?.value || 'todas';
+            const q = (document.getElementById('admin-order-search').value || '').trim().toLowerCase();
+            return db.orders.filter(o => {
+                const isManual = o.origin === 'manual' || o.origin === 'cortesia';
+                const matchesOrigin = orig === 'todas' || (orig === 'manual' ? isManual : !isManual);
+                return matchesOrigin && (st === 'todos' || o.status === st) && (rf === 'todas' || o.raffleId === rf) && (!q || (o.name || '').toLowerCase().includes(q) || (o.id || '').toLowerCase().includes(q) || (o.phone || '').toLowerCase().includes(q) || (o.cpf || '').toLowerCase().includes(q));
+            });
         }
         function renderAdminOrders() {
             const list = getFilteredAdminOrders();
@@ -1954,27 +2158,67 @@
             }).join('');
             lucide.createIcons();
         }
+        async function releaseFilteredPendingOrders() {
+            const now = Date.now();
+            const expired = getFilteredAdminOrders().filter(o => o.status === 'pendente' && o.expiresAt && now > o.expiresAt);
+            if (!expired.length) return showToast('Nenhum pedido pendente expirado no filtro atual.', 'info');
+            for (const o of expired) await expireOrderAndReleaseQuotas(o.id);
+            recordAudit('LIBERAR_FILTRO_EXPIRADOS', `${expired.length} pedido(s) liberado(s).`);
+            showToast(`${expired.length} pedido(s) expirado(s) liberado(s)!`);
+        }
+        function copyFilteredPhones() {
+            const phones = [...new Set(getFilteredAdminOrders().map(o => String(o.phone || '').replace(/\D/g, '')).filter(Boolean))];
+            if (!phones.length) return showToast('Nenhum telefone no filtro atual.', 'info');
+            copyText(phones.join(', '), `${phones.length} telefone(s) copiado(s)!`);
+        }
         function exportOrdersCSV() {
             const list = getFilteredAdminOrders(); if (!list.length) return;
-            const header = ['ID', 'Nome', 'Telefone', 'CPF', 'Campanha', 'Cotas', 'Total', 'Status'].join(';');
-            const rows = list.map(o => [o.id, o.name, o.phone, o.cpf, o.raffleTitle, (o.numbers || []).join(' '), o.total, o.status].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+            const header = ['ID', 'Nome', 'Telefone', 'CPF', 'Campanha', 'Origem', 'Cotas', 'Total', 'Status'].join(';');
+            const rows = list.map(o => [o.id, o.name, o.phone, o.cpf, o.raffleTitle, o.origin || 'pix', (o.numbers || []).join(' '), o.total, o.status].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
             const blob = new Blob(['\uFEFF' + [header, ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = url; a.download = 'pedidos-pimentas-rifas.csv'; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        function exportAuditCSV() {
+            const logs = db.auditLogs || []; if (!logs.length) return;
+            const header = ['DataHora', 'Operador', 'Acao', 'Detalhes'].join(';');
+            const rows = logs.map(l => [l.at, l.actor, l.action, l.details].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+            const blob = new Blob(['\uFEFF' + [header, ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'auditoria-pimentas-rifas.csv'; a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
         async function setOrderStatus(id, status) {
             const o = db.orders.find(x => x.id === id); if (!o) return;
             if (fbDb) {
                 try {
-                    await fbDb.collection('orders').doc(id).update({ status });
-                    const batch = fbDb.batch();
-                    (o.numbers || []).forEach(num => {
-                        const ref = fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num));
-                        if (status === 'cancelado') batch.delete(ref);
-                        else batch.set(ref, { orderId: id, status, expiresAt: o.expiresAt || Date.now() + 86400000 }, { merge: true });
+                    await fbDb.runTransaction(async (tx) => {
+                        const orderRef = fbDb.collection('orders').doc(id);
+                        const orderSnap = await tx.get(orderRef);
+                        if (!orderSnap.exists) throw new Error('Pedido não encontrado no Firestore.');
+                        const currentData = orderSnap.data() || {};
+                        const nums = currentData.numbers || o.numbers || [];
+                        const lockRefs = nums.map(num => fbDb.collection('raffles').doc(o.raffleId).collection('cotas').doc(String(num)));
+
+                        if (status === 'pago') {
+                            for (const ref of lockRefs) {
+                                const cSnap = await tx.get(ref);
+                                if (cSnap.exists) {
+                                    const cData = cSnap.data() || {};
+                                    if (cData.status === 'pago' && cData.orderId && cData.orderId !== id) {
+                                        throw new Error(`Cota ${ref.id} já foi paga por outro pedido.`);
+                                    }
+                                }
+                            }
+                        }
+
+                        tx.update(orderRef, { status });
+                        for (const ref of lockRefs) {
+                            if (status === 'cancelado') tx.delete(ref);
+                            else tx.set(ref, { orderId: id, status, expiresAt: currentData.expiresAt || o.expiresAt || Date.now() + 86400000 }, { merge: true });
+                        }
                     });
-                    await batch.commit();
                 } catch (err) {
                     return showToast(`Erro ao atualizar pedido: ${err.message}`, 'error');
                 }
@@ -2023,6 +2267,7 @@
         function saveSiteConfig(e) {
             e.preventDefault();
             const g = (id) => document.getElementById(id).value.trim();
+            hasManualSiteConfigOverride = true;
             db.config = {
                 siteName: g('cfg-site-name'), siteSlogan: g('cfg-site-slogan'), brandColor: g('cfg-brand-color'),
                 heroTitle: g('cfg-hero-title'), heroSubtitle: g('cfg-hero-subtitle'), heroImage: g('cfg-hero-image'),
@@ -2040,7 +2285,9 @@
                     packageDiscountPct: Number(g('feat-discount-pct')) || 0
                 }
             };
-            saveDB(); applySiteConfig(); if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config }, { merge: true }).catch(() => {}); recordAudit('EDITAR_SITE', db.config.siteName); showToast('Site atualizado!');
+            saveDB(); applySiteConfig();
+            if (fbDb) fbDb.collection('config').doc('site').set({ config: db.config, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+            recordAudit('EDITAR_SITE', db.config.siteName); showToast('Site atualizado!');
         }
         function renderAdminWinners() { document.getElementById('admin-winners-list').innerHTML = db.winners.map(w => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between"><span>${escapeHtml(w.name)} • ${escapeHtml(w.number)}</span><button onclick="removeWinner('${escapeHtml(w.id)}')" class="text-red-500 text-xs">Excluir</button></div>`).join(''); }
         function addWinner(e) { e.preventDefault(); const w = { id:'w'+Date.now(), position:'1º Ganhador', name:document.getElementById('win-name').value.trim(), number:document.getElementById('win-number').value.trim(), prize:document.getElementById('win-prize').value.trim(), date:document.getElementById('win-date').value.trim(), photo:document.getElementById('win-photo').value.trim() }; db.winners.unshift(w); saveDB(); e.target.reset(); renderAdminWinners(); renderWinnersGrid(); if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {}); recordAudit('ADICIONAR_GANHADOR', `${w.name} • ${w.number}`); }
@@ -2085,7 +2332,7 @@
             document.getElementById('draw-position-label').textContent = position; displayNum.textContent = numStr;
             document.getElementById('draw-winner-info').textContent = `${pick.order.name} (${pick.order.phone})`;
             document.getElementById('draw-audit-hash').textContent = `SHA-256: ${auditHash}`;
-            lastDrawnResult = { position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '', auditHash };
+            lastDrawnResult = { raffleId, position, name: pick.order.name, number: numStr, prize: raffle.title, date: new Date().toLocaleDateString('pt-BR'), photo: '', auditHash };
             const waBtn = document.getElementById('btn-whatsapp-winner');
             const digits = String(pick.order.phone || '').replace(/\D/g, '');
             if (digits) {
@@ -2097,12 +2344,24 @@
             btn.disabled = false;
             recordAudit('SORTEIO', `${position} • ${raffle.title} • ${numStr} • SHA-256: ${auditHash.slice(0, 16)}...`);
         }
-        function saveDrawnWinner() {
+        async function saveDrawnWinner() {
             if (!lastDrawnResult) return;
             const w = { id:'w'+Date.now(), ...lastDrawnResult };
-            db.winners.unshift(w); saveDB(); renderWinnersGrid();
+            db.winners.unshift(w); saveDB(); renderWinnersGrid(); renderAdminWinners();
             if (fbDb) fbDb.collection('winners').doc(w.id).set(w).catch(() => {});
-            recordAudit('SALVAR_GANHADOR_SORTEIO', `${w.name} • ${w.number}`);
+
+            const closeRaffle = document.getElementById('draw-close-raffle')?.checked && w.position === '1º Ganhador';
+            if (closeRaffle && w.raffleId) {
+                const r = db.raffles.find(x => x.id === w.raffleId);
+                if (r) {
+                    r.status = 'encerrada';
+                    saveDB();
+                    if (fbDb) fbDb.collection('raffles').doc(r.id).set({ status: 'encerrada' }, { merge: true }).catch(() => {});
+                    renderRafflesGrid();
+                    renderAdminRaffles();
+                }
+            }
+            recordAudit('SALVAR_GANHADOR_SORTEIO', `${w.name} • ${w.number}${closeRaffle ? ' • Campanha encerrada' : ''}`);
             showToast('Ganhador salvo!');
         }
         function renderAdminAudit() {
@@ -2121,7 +2380,11 @@
             if (unsubscribeConfigListener) unsubscribeConfigListener();
             unsubscribeConfigListener = fbDb.collection('config').doc('site').onSnapshot((snap) => {
                 if (!snap.exists) return;
-                const d = snap.data();
+                const d = snap.data() || {};
+                if (hasManualSiteConfigOverride) {
+                    hasManualSiteConfigOverride = false;
+                    return;
+                }
                 if (d.config) { db.config = { ...db.config, ...d.config }; db.config.features = { ...DEFAULT_DATA.config.features, ...(d.config.features || {}) }; }
                 if (d.mercadoPago) db.mercadoPago = { ...db.mercadoPago, ...d.mercadoPago };
                 saveDB(); applySiteConfig();
@@ -2129,25 +2392,23 @@
 
             if (unsubscribeRafflesListener) unsubscribeRafflesListener();
             unsubscribeRafflesListener = fbDb.collection('raffles').onSnapshot((snap) => {
-                if (!snap.empty) {
-                    db.raffles = snap.docs.map(d => {
-                        const data = d.data() || {};
-                        return {
-                            ...data,
-                            id: d.id,
-                            price: Number(data.price) || 0,
-                            totalQuotas: Math.max(1, parseInt(data.totalQuotas, 10) || 100),
-                            drawType: data.drawType === 'loteria' ? 'loteria' : 'site'
-                        };
-                    });
-                    saveDB(); renderRafflesGrid();
-                    if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminRaffles(); renderAdminDashboard(); }
-                }
+                db.raffles = snap.docs.map(d => {
+                    const data = d.data() || {};
+                    return {
+                        ...data,
+                        id: d.id,
+                        price: Number(data.price) || 0,
+                        totalQuotas: Math.max(1, parseInt(data.totalQuotas, 10) || 100),
+                        drawType: data.drawType === 'loteria' ? 'loteria' : 'site'
+                    };
+                });
+                saveDB(); renderRafflesGrid();
+                if (!document.getElementById('admin-view').classList.contains('hidden')) { renderAdminRaffles(); renderAdminDashboard(); }
             }, () => setFirebaseStatus(false, 'Rifas offline'));
 
             if (unsubscribeWinnersListener) unsubscribeWinnersListener();
             unsubscribeWinnersListener = fbDb.collection('winners').onSnapshot((snap) => {
-                db.winners = snap.docs.map(d => ({ id: d.id, ...d.data() })); saveDB(); renderWinnersGrid();
+                db.winners = snap.docs.map(d => ({ id: d.id, ...d.data() })); saveDB(); renderWinnersGrid(); renderAdminWinners();
             }, () => {});
 
             setFirebaseStatus(true, 'Conectado ao Firestore: databaserifas');
