@@ -1,8 +1,12 @@
 import admin from 'firebase-admin';
 
 function getServiceAccount() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT não configurado.');
+  const raw =
+    process.env.FIREBASE_SERVICE_ACCOUNT ||
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT não configurado.');
+  }
   const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
   if (parsed.private_key) {
     parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
@@ -20,13 +24,12 @@ const db = admin.firestore();
 
 function isAuthorizedCron(req) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return process.env.VERCEL_ENV !== 'production';
-  }
+  if (!secret) return false;
   const authHeader = String(req.headers?.authorization || '');
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const queryToken = String(req.query?.secret || '');
-  return bearerToken === secret || queryToken === secret;
+  const bearerToken = authHeader.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  return bearerToken === secret;
 }
 
 export default async function handler(req, res) {
@@ -48,7 +51,9 @@ export default async function handler(req, res) {
       .get();
 
     if (snap.empty) {
-      return res.status(200).json({ liberados: 0, msg: 'Nenhum pedido expirado.' });
+      return res
+        .status(200)
+        .json({ liberados: 0, msg: 'Nenhum pedido expirado.' });
     }
 
     let liberados = 0;
@@ -61,7 +66,11 @@ export default async function handler(req, res) {
 
       const quotaRefs = raffleId
         ? numbers.map((num) =>
-            db.collection('raffles').doc(raffleId).collection('cotas').doc(String(num))
+            db
+              .collection('raffles')
+              .doc(raffleId)
+              .collection('cotas')
+              .doc(String(num))
           )
         : [];
 
@@ -70,9 +79,16 @@ export default async function handler(req, res) {
         if (!freshOrderSnap.exists) return false;
         const freshOrder = freshOrderSnap.data() || {};
         if (freshOrder.status !== 'pendente') return false;
-        if (typeof freshOrder.expiresAt === 'number' && freshOrder.expiresAt >= Date.now()) return false;
+        if (
+          typeof freshOrder.expiresAt === 'number' &&
+          freshOrder.expiresAt >= Date.now()
+        ) {
+          return false;
+        }
 
-        const quotaSnaps = await Promise.all(quotaRefs.map((ref) => tx.get(ref)));
+        const quotaSnaps = await Promise.all(
+          quotaRefs.map((ref) => tx.get(ref))
+        );
 
         tx.update(doc.ref, {
           status: 'cancelado',
